@@ -6,7 +6,7 @@
    ['.collections','Un tour du monde en cuisine','Fais défiler les collections de côté pour choisir une cuisine, du Japon au Mexique. Touche « Tout » pour retrouver le catalogue.'],
    ['#season','Cuisine au fil des saisons','Choisis une saison ou le mois en cours. Miam se base sur les fruits et légumes frais de la recette.'],
    ['.filter-toggle','Besoin d’un coup de main ?','Dans Filtres, coche « Pas à pas » pour trouver les recettes avec un conseil à chaque étape. Tu peux aussi limiter le temps ou les achats.'],
-   ['.art','De la fiche à la cuisine','Touche la photo pour voir les quantités et les apports estimés. Lance le mode cuisine pour avancer étape par étape et cocher les ingrédients.']
+   ['.art','De la fiche à la cuisine','Ouvre la recette pour voir les apports et lancer le mode cuisine. Touche le nom souligné d’un ingrédient pour lire sa fiche, ou la case pour le cocher.']
   ],[
    ['.family','Combien à table ?','Règle le nombre de personnes par défaut. Tu peux aussi ajuster les portions pour un seul repas.'],
    ['[data-action="auto"]','Des idées pour la semaine','Complète les dîners encore libres en une fois. Les repas déjà prévus restent en place.'],

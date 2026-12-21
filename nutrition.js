@@ -108,7 +108,7 @@ function schoolMenu(){
 let learnPage=0
 function schoolReference(){
  main.innerHTML='<div class="school">'+schoolMenu()+(learnPage===1?
-  '<h1>Les aliments</h1><p>50 fiches pratiques et des références Ciqual. Illustrations générées à titre indicatif. Les recettes illustrent comment utiliser chaque ingrédient.</p><input id="food-query" type="search" aria-label="Rechercher un aliment" placeholder="Tofu, avoine, quinoa…"><p id="food-count" aria-live="polite"></p><div id="food-list"></div>':
+  '<h1>Les aliments</h1><p>'+foodNotes.size+' fiches pratiques et des références Ciqual. Illustrations générées à titre indicatif. Les recettes illustrent comment utiliser chaque ingrédient.</p><input id="food-query" type="search" aria-label="Rechercher un aliment" placeholder="Tofu, avoine, quinoa…"><p id="food-count" aria-live="polite"></p><div id="food-list"></div>':
   nutritionSchool())+'</div>'
  if(learnPage===1){
   $('#food-query').oninput=foodDirectory

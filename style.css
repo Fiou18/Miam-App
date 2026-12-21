@@ -249,7 +249,7 @@ dialog ol{padding-left:24px}
 .learn-menu [aria-pressed=true]{background:#214e3c;color:white}
 #food-query{width:100%;margin-bottom:8px}
 .food-item,.nutrition{background:#fffefa;border:1px solid #d5dacd;border-radius:16px;margin:10px 0;overflow-wrap:anywhere}
-.food-item summary,.nutrition summary,.inline-food summary{padding:13px 15px;cursor:pointer;font-weight:650;color:#214e3c}
+.food-item summary,.nutrition summary{padding:13px 15px;cursor:pointer;font-weight:650;color:#214e3c}
 .food-item>summary::first-letter{text-transform:uppercase}
 .food-item summary small,.nutrition summary small{display:block;font-weight:500;margin-left:19px}
 .nutrition{background:#edf3e6;padding:0 14px;margin:0 0 18px;font-size:15px}
@@ -265,15 +265,12 @@ dialog ol{padding-left:24px}
 .nut-grid div{background:#fffefa;border:1px solid #e3e3da;border-radius:12px;padding:8px 10px}
 .nut-grid dt{font-size:13px;color:#51665a}
 .nut-grid dd{font-weight:650;margin:2px 0 0;font-variant-numeric:tabular-nums}
-.inline-food>summary{font-size:14px;padding:8px 0}
-.inline-food[open]{background:#f3f5eb;border-radius:12px}
-.inline-food[open]>summary{padding-left:12px}
 .food-body{padding:4px 14px 14px;font-size:15px}
 .food-body small{display:block}
 .food-link{width:100%;text-align:left;margin:3px 0}
 .food-sources{display:grid;gap:6px}
 @media(min-width:650px){.nut-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:500px){.nut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nut-grid dd{font-size:14px}.inline-food>summary{min-height:44px}}
+@media(max-width:500px){.nut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nut-grid dd{font-size:14px}}
 
 /* Vignettes carrées pour les ingrédients et les fiches de l’école. */
 .food-photo{display:block;width:min(100%,238px);aspect-ratio:1;overflow:hidden;border-radius:20px;margin:6px auto 18px;background:#f2ecdd}
@@ -371,3 +368,15 @@ dialog ol{padding-left:24px}
  #tour-card h2{font-size:21px;margin:2px 0}
  #tour-card p{margin:4px 0 10px;line-height:1.35}
 }
+
+div.ingredient{cursor:default;gap:4px;padding:3px 0}
+.ingredient-check{display:grid;place-items:center;min-width:40px;min-height:48px;cursor:pointer}
+.ingredient .ingredient-info,#stepper .ingredient-info{display:flex;align-items:center;gap:9px;min-width:0;flex:1;background:transparent;color:#18533f;font:inherit;font-weight:600;text-align:left;border:0;padding:4px 0;min-height:48px}
+.ingredient-info .ingredient-name{text-decoration:underline;text-decoration-color:#8eaf99;text-underline-offset:4px}
+.ingredient-info:active,.ingredient-info:hover{background:#e2edda}
+.ingredient-sheet{overscroll-behavior:contain}
+.ingredient-sheet h2{margin:4px 0 12px}
+.ingredient-sheet h2::first-letter{text-transform:uppercase}
+.ingredient-sheet .food-body{padding:0}
+.ingredient-sheet .food-photo{width:min(55%,196px)}
+@media(max-width:420px){div.ingredient b{max-width:32%}.ingredient-check{min-width:36px}}

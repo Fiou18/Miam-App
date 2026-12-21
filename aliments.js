@@ -48,6 +48,50 @@ poivron rouge|Doux et fruité lorsqu’il est bien mûr. Choisis une peau ferme.
 gingembre frais|Racine vive et citronnée. Choisis un morceau ferme.|Râpe fin pour une sauce ou tranche pour infuser et retire les rondelles avant le service.|Soja et citron vert|Galanga dans un bouillon
 citron|Son jus apporte de l’acidité, son zeste donne du parfum.|Lave puis prélève la partie jaune avant de presser. Ajuste le jus en fin de cuisson.|Persil et lentilles|Citron vert
 avocat|Chair onctueuse. Un fruit mûr cède légèrement à la pression.|Écrase à la fourchette avec du citron en laissant quelques morceaux.|Coriandre et tomate|Purée de petits pois sur une tartine
+agar-agar|Gélifiant végétal tiré d’algues. Il donne une texture ferme.|Délaye à froid, puis porte à ébullition selon les indications du paquet. Le mélange prend en refroidissant.|Coco et mangue|Fécule pour une crème souple
+ail noir|Ail mûri à la chaleur, doux et légèrement acidulé.|Écrase une gousse avec un peu d’eau de cuisson pour l’incorporer à une sauce.|Champignons et thym|Ail rôti et vinaigre balsamique
+airelles séchées|Petites baies acidulées, souvent sucrées au séchage.|Fais-les gonfler dans un peu de jus d’orange avant de garnir une salade.|Noix et pomme|Raisins secs et citron
+aquafaba de pois chiches|Liquide de cuisson des pois chiches, qu’on trouve aussi dans la boîte de conserve.|Égoutte les pois au-dessus d’un bol et fouette le liquide pour le monter en mousse.|Chocolat noir et vanille|Crème végétale à fouetter pour une mousse
+berbéré|Mélange d’épices éthiopien souvent riche en piment.|Commence par une pincée dans les oignons revenus et ajuste après dégustation.|Lentilles et tomates|Paprika, cumin et piment
+bouchée feuilletée végane vide|Petite coque en pâte feuilletée végétale à garnir.|Réchauffe la coque séparément et remplis-la au dernier moment pour garder le croustillant.|Poireaux et champignons|Carré de pâte feuilletée végétale cuit
+bâton de cannelle|Écorce aromatique enroulée qui parfume les liquides.|Laisse infuser dans la sauce et retire le bâton avant de servir.|Pomme et orange|Pincée de cannelle moulue
+crème de coco|Préparation épaisse à base de chair de noix de coco.|Remue pour homogénéiser les couches avant de la doser dans une sauce.|Curry et citron vert|Lait de coco réduit
+doubanjiang végan|Pâte chinoise de fèves fermentées, souvent salée et pimentée.|Fais revenir une petite quantité dans l’huile avant de verser le bouillon. Goûte avant de saler.|Tofu et ail|Miso et piment
+eau de fleur d’oranger|Eau florale au parfum marqué. Choisis une version alimentaire.|Ajoute quelques gouttes puis goûte avant d’en remettre.|Amandes et semoule|Zeste d’orange
+feuille de vigne en saumure|Feuille souple conservée dans de l’eau salée pour envelopper une farce.|Rince, pose les nervures vers toi et replie les côtés sur la farce avant de rouler.|Riz et citron|Feuille de chou blanchie
+feuille à gyoza végane|Disque fin de pâte pour confectionner des raviolis japonais.|Humidifie le bord, replie sur une petite cuillerée de farce et pince pour fermer.|Chou et gingembre|Pâte maison à la farine de blé et à l’eau
+feuille à wonton végane|Fine feuille de pâte souvent carrée pour les raviolis chinois.|Garde les feuilles couvertes pendant le façonnage et chasse l’air en fermant chaque ravioli.|Champignons et ciboule|Feuille à gyoza végane
+galanga|Rhizome proche du gingembre, au parfum citronné et poivré.|Coupe de fines rondelles pour parfumer un bouillon et retire les morceaux fibreux avant le service.|Citronnelle et coco|Gingembre et zeste de citron vert
+galette de riz|Fine feuille sèche qui devient souple une fois humidifiée.|Trempe-la brièvement puis laisse-la finir de ramollir sur une assiette avant de rouler.|Menthe et crudités|Grande feuille de laitue pour un rouleau frais
+garam masala|Mélange indien d’épices parfumées dont la composition varie.|Ajoute une pincée en fin de cuisson pour en garder les arômes.|Pois chiches et tomates|Cumin, coriandre et cardamome
+gochugaru|Piment coréen séché en poudre ou en flocons.|Mélange une petite pincée à la sauce, laisse-la s’hydrater puis goûte.|Chou et ail|Paprika et piment en flocons
+gochujang végan|Pâte coréenne fermentée au piment, à la fois douce et relevée.|Délaye dans un peu d’eau chaude avant de napper le tofu.|Sésame et vinaigre de riz|Miso, piment et sirop d’érable
+graines de moutarde noire|Petites graines brunes à noires qui parfument les plats mijotés.|Chauffe-les dans un peu d’huile à couvert puis ajoute les aromates dès les premiers crépitements.|Pommes de terre et curcuma|Graines de moutarde jaune
+haricots pinto cuits|Haricots à la chair crémeuse appréciés dans les plats mexicains.|Écrase-les à la fourchette avec un peu de bouillon pour obtenir une garniture épaisse.|Cumin et coriandre|Haricots rouges cuits
+kimchi végan|Légumes fermentés à la coréenne, souvent du chou pimenté. La version végane exclut les produits de la mer.|Émince les feuilles et ajoute un peu de leur jus au riz sauté.|Tofu et sésame|Chou fermenté et piment
+matcha|Thé vert japonais réduit en poudre fine.|Tamise la poudre et fouette-la avec un peu d’eau chaude avant de l’incorporer.|Vanille et lait d’avoine|Thé vert infusé pour une boisson
+mayonnaise végane|Sauce émulsionnée sans œuf, souvent à base de soja ou d’aquafaba.|Détends-la avec du jus de citron pour en faire une sauce à salade.|Ciboulette et pommes de terre|Yaourt de soja et moutarde
+mélasse de grenade|Jus de grenade concentré au goût acidulé et fruité.|Verse un filet sur des légumes rôtis au moment du service.|Aubergine et noix|Vinaigre balsamique réduit
+piment séché|Piment déshydraté dont la force dépend de la variété.|Laisse un petit morceau infuser dans la sauce puis retire-le dès que le goût te convient.|Ail et tomate|Piment en flocons
+poivre du sichuan|Baie parfumée aux notes d’agrumes qui fait picoter la langue.|Torréfie brièvement les enveloppes puis écrase-les au mortier.|Seitan et cacahuètes|Poivre et zeste de citron
+prunes umeboshi|Fruits japonais conservés au sel, très acidulés.|Retire le noyau et utilise une petite quantité de pulpe pour garnir le riz.|Riz et nori|Cornichon haché et citron
+pâte de curry rouge végane|Mélange thaïlandais de piments et d’aromates sans ingrédients animaux.|Fais revenir la pâte dans un peu de crème de coco avant de mouiller.|Aubergine et basilic|Curry en poudre et citronnelle
+pâte de haricots rouges sucrée|Garniture douce souvent préparée avec des haricots azuki.|Forme de petites boules pour garnir des desserts ou étale-la sur une crêpe.|Matcha et sésame|Crème de marrons végétale
+quatre-épices|Mélange moulu aux notes chaudes de girofle et de muscade.|Parfume une terrine végétale avec une petite pincée avant la cuisson.|Champignons et noix|Muscade et poivre
+radis jaune mariné végan|Radis blanc mariné, jaune et croquant, utilisé dans les rouleaux de riz.|Égoutte et taille en longs bâtonnets pour faciliter le roulage.|Riz et algue nori|Concombre mariné
+ras el-hanout|Mélange d’épices du Maghreb dont la composition varie selon les maisons.|Mélange à l’huile pour enrober les légumes avant de les rôtir.|Carottes et pois chiches|Cumin, coriandre et cannelle
+sel kala namak|Sel au parfum soufré qui rappelle l’œuf.|Émiette le tofu puis ajoute une petite pincée juste avant de servir.|Tofu et ciboulette|Sel ordinaire pour l’assaisonnement
+shiitakés|Champignons au chapeau brun et à la saveur boisée.|Retire les pieds coriaces, émince les chapeaux et cuis-les à cœur avant de les servir.|Sauce soja et gingembre|Pleurotes cuites
+sumac|Épice rouge acidulée obtenue à partir de baies séchées.|Saupoudre une pincée sur les oignons ou le houmous au dernier moment.|Persil et citron|Zeste et jus de citron
+tamarin en pâte|Pulpe de tamarin concentrée au goût acidulé.|Délaye dans un peu d’eau chaude et filtre les fibres si nécessaire.|Cacahuètes et piment|Citron vert et sucre
+tige de citronnelle|Herbe aromatique fibreuse au parfum de citron.|Écrase la base pour la faire infuser dans un bouillon puis retire la tige.|Galanga et lait de coco|Zeste de citron vert
+tteok coréens végans|Petits gâteaux de riz coréens à la texture élastique, souvent en bâtonnets.|Prépare-les selon le paquet puis remue dans la sauce pour bien les enrober.|Gochujang et ciboule|Gnocchis végétaux
+udon précuits végans|Nouilles japonaises épaisses de blé à la texture souple.|Sépare doucement les brins dans l’eau chaude puis termine dans la sauce.|Champignons et miso|Nouilles de blé sans œuf
+vermicelles de patate douce|Nouilles translucides à base de fécule de patate douce.|Prépare-les selon le paquet puis coupe les brins trop longs aux ciseaux avant de les mélanger aux légumes.|Carottes et sésame|Vermicelles de haricot mungo
+wakamé séché|Algue déshydratée qui prend du volume dans l’eau.|Réhydrate une petite quantité selon le paquet puis égoutte avant de garnir une salade.|Concombre et vinaigre de riz|Nori émiettée en garniture
+zaatar|Mélange d’herbes, de sésame et souvent de sumac.|Mélange à l’huile d’olive pour badigeonner un pain plat.|Tomate et houmous|Thym, sumac et graines de sésame
+épi de maïs précuit|Maïs doux déjà cuit, encore sur son épi.|Fais dorer en tournant régulièrement puis ajoute l’assaisonnement.|Paprika et citron vert|Grains de maïs poêlés
+étoile de badiane|Fruit séché en forme d’étoile, aussi appelé anis étoilé.|Fais infuser une étoile dans le bouillon puis retire-la avant de servir.|Cannelle et gingembre|Graines d’anis dans une boule à thé
 pommes de terre|Choisis une variété farineuse pour la purée, ferme pour une salade.|Après cuisson, égoutte puis dessèche brièvement sur feu doux avant d’écraser.|Muscade et poireaux|Patate douce`.split('\n').map(line=>{const [key,...notes]=line.split('|');return [key,notes]}))
 
 // Chaque ligne décrit une planche de 4 x 4 photos. Ordre indépendant de Ciqual.

@@ -182,8 +182,27 @@ function kitchen(index){
 function foodThumb(name){
  return foodImage(name,true)||'<span class="food-initial" aria-hidden="true">'+esc(Array.from(name)[0].toUpperCase())+'</span>'
 }
-function ingredientList(r,n,info=false){
- return r.ingredients.map((i,j)=>`<label class="ingredient"><input type="checkbox" data-ingredient="${j}" ${currentDish.checked.has(j)?'checked':''}>${foodThumb(i.nom)}<span class="ingredient-name">${esc(i.nom)}</span><b>${qty(i.quantite*n/r.portions,i.unite)}</b></label>${info&&(foodNotes.has(i.nom)||ciqual.has(i.nom))?'<details class="inline-food"><summary>Découvrir · '+esc(i.nom)+'</summary>'+foodBody(i.nom)+'</details>':''}`).join('')
+function ingredientList(r,n){
+ return r.ingredients.map(({nom,quantite,unite},j)=>{
+  const linked=foodNotes.has(nom)||ciqual.has(nom)
+  const title=foodThumb(nom)+'<span class="ingredient-name">'+esc(nom)+'</span>'
+  const box=`<input type="checkbox" aria-label="Cocher ${esc(nom)}" data-ingredient="${j}" ${currentDish.checked.has(j)?'checked':''}>`
+  const amount='<b>'+qty(quantite*n/r.portions,unite)+'</b>'
+  if(!linked)return '<label class="ingredient">'+box+title+amount+'</label>'
+  return `<div class="ingredient"><label class="ingredient-check">${box}</label><button class="ingredient-info" data-action="food:${j}" aria-label="Fiche de l’école végétale · ${esc(nom)}" aria-haspopup="dialog">${title}</button>${amount}</div>`
+ }).join('')
+}
+function showIngredient(index){
+ const name=currentDish.r.ingredients[index].nom
+ const sheet=document.createElement('dialog')
+ sheet.className='ingredient-sheet'
+ sheet.setAttribute('aria-labelledby','food-heading')
+ const back=$('#stepper')?'Retour à l’étape':'Retour à la recette'
+ sheet.innerHTML=`<div class="dialog-nav"><button autofocus>← ${back}</button></div><small>École végétale · Aliments</small><h2 id="food-heading">${esc(name)}</h2>${foodBody(name)}`
+ sheet.querySelector('button').onclick=()=>sheet.close()
+ sheet.onclose=()=>sheet.remove()
+ document.body.append(sheet)
+ sheet.showModal()
 }
 modal.onchange=e=>{
  const j=e.target.dataset.ingredient
@@ -482,7 +501,7 @@ function openRecipe(r,n,k,checked=new Set()){
    try{history.pushState({miamMeal:k},'')}catch{/* Navigation locale restreinte */}
   }
  }
-  show(r.nom,`${photo(r)}<p>${r.minutes} min · ${n} portions</p>${introduction(r)}${btn('Mode cuisine →','step:0','primary start')}${seasonDetails(r)}${nutritionPanel([r])}<h3>Ingrédients</h3>${ingredientList(r,n,true)}<h3>Préparation</h3><ol>${r.etapes.map((s,i)=>'<li>'+esc(s)+tip(r,i)+'</li>').join('')}</ol>${r.guide?.variante?'<aside class="variation"><b>Variante</b><div>'+esc(r.guide.variante)+'</div></aside>':''}${!planned?btn('Planifier ce plat','add:'+r.id,'primary'):btn('← Retour au planning','close','primary')}`,planned?'← Retour au planning':tab===4?(learnPage===1?'← Retour à l’aliment':'← Retour à la leçon'):'← Retour aux recettes')
+  show(r.nom,`${photo(r)}<p>${r.minutes} min · ${n} portions</p>${introduction(r)}${btn('Mode cuisine →','step:0','primary start')}${seasonDetails(r)}${nutritionPanel([r])}<h3>Ingrédients</h3>${ingredientList(r,n)}<h3>Préparation</h3><ol>${r.etapes.map((s,i)=>'<li>'+esc(s)+tip(r,i)+'</li>').join('')}</ol>${r.guide?.variante?'<aside class="variation"><b>Variante</b><div>'+esc(r.guide.variante)+'</div></aside>':''}${!planned?btn('Planifier ce plat','add:'+r.id,'primary'):btn('← Retour au planning','close','primary')}`,planned?'← Retour au planning':tab===4?(learnPage===1?'← Retour à l’aliment':'← Retour à la leçon'):'← Retour aux recettes')
 }
 function familyForm(){
  show('Taille du foyer',`<p>Ce réglage s’applique aux nouvelles recettes planifiées et aux dîners automatiques du foyer. Les repas déjà prévus gardent leurs portions.</p>
@@ -513,6 +532,7 @@ document.addEventListener('click',e=>{
  if(!action)return
  const [a,v]=action.split(':'),k=Number(v),p=state.plan.find(x=>x.k===k)
  switch(a){
+ case 'food':return showIngredient(k)
  case 'learn':learnPage=k;school();return
  case 'tempeh':learnPage=0;schoolQuery='tempeh';expandedLessons.add('tempeh');school();window.scrollTo(0,0);return
  case 'topic':

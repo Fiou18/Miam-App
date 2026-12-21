@@ -158,17 +158,25 @@ function introduction(r){
  ${description?'<p>'+esc(description)+'</p>':''}
  ${objectif?'<b>'+esc(objectif)+'</b>':''}</div>`
 }
+const wideKitchen=window.matchMedia?.('(min-width: 720px) and (min-height: 540px)')
+wideKitchen?.addEventListener('change',()=>{
+ const list=$('#cook-list')
+ if(list)list.open=wideKitchen.matches
+})
 function kitchen(index){
+ const offset=$('#cook-scroll')?.scrollTop||0
  const {r,n,k}=currentDish
  const total=r.etapes.length
  const last=index===total-1
- show(r.nom,`<div id="stepper">
+ show(r.nom,`<div id="stepper"><div class="cook-step">
   <small>Étape ${index+1} sur ${total} · ${n} pers.</small>
   <progress max="${total}" value="${index+1}"></progress>
   <p>${esc(r.etapes[index])}</p>${tip(r,index)}
   <div class="line">${index?btn('Précédente','step:'+(index-1)):''}${last?btn('Terminer','overview','primary'):btn('Suivante →','step:'+(index+1),'primary')}</div>
-  <details><summary>Voir les ingrédients</summary>${ingredientList(r,n)}</details>
+  </div>
+  <details id="cook-list" ${wideKitchen?.matches?'open':''}><summary>Voir les ingrédients</summary><div id="cook-scroll"><h3>Ingrédients</h3>${ingredientList(r,n)}</div></details>
   </div>`,'← Retour à la fiche','overview')
+ if(offset&&wideKitchen?.matches)$('#cook-scroll').scrollTop=offset
  keepScreen()
 }
 function foodThumb(name){

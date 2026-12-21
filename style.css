@@ -333,3 +333,22 @@ dialog ol{padding-left:24px}
 .pick input[type=checkbox]{width:24px;height:24px}
 .panel details+button{margin-top:12px}
 #share-text{width:100%;font:inherit}
+
+#cook-list h3{display:none}
+@media(min-width:720px) and (min-height:540px){
+ dialog:has(#stepper){width:min(1060px,96vw);padding:0 24px 24px;max-height:94dvh}
+ dialog:has(#stepper) h2{margin:0 0 18px;font-size:clamp(25px,3vw,34px);line-height:1.15}
+ #stepper{display:grid;grid-template-columns:42% 1fr;gap:clamp(16px,2.4vw,32px);align-items:start}
+ .cook-step{grid-column:2;grid-row:1;min-width:0;position:sticky;top:80px}
+ #stepper p{font-size:clamp(21px,2.3vw,27px);margin:14px 0}
+ #stepper button{min-height:52px;font-size:17px}
+ #stepper small{font-weight:650;font-size:16px}
+ #cook-list{grid-column:1;grid-row:1;min-width:0}
+ #cook-scroll{background:#f2f5eb;border-radius:16px;padding:0 14px 10px;overflow:auto;max-height:calc(94dvh - 190px)}
+ #cook-list summary{display:none}
+ #cook-list h3{display:block;position:sticky;top:0;background:#f2f5eb;padding:14px 0;margin:0;z-index:1;font-size:21px}
+ #cook-list .ingredient{gap:7px;scroll-margin-top:60px}
+ #cook-list .ingredient b{max-width:34%}
+ #cook-list .ingredient input{width:22px;height:22px}
+ #cook-list .thumb{width:36px;height:36px}
+}

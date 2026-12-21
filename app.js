@@ -2,7 +2,22 @@ const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog')
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let key='miam-v1'
 let state=JSON.parse(localStorage.getItem(key))||{extra:[],stock:{},plan:[],checked:{},fav:[],n:2}
-const recipes=()=>catalogue.concat(state.extra.map(withGuide))
+const builtIn=[...catalogue,...classiques.map(r=>withGuide(validate(r))),...monde]
+const dishKey=s=>folded(s).replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+// Une fiche déjà importée reste prioritaire, sans réécrire les données du foyer.
+function library(extra){
+ const ids=new Set(extra.map(r=>r.id)),names=new Set(extra.map(r=>dishKey(r.nom)))
+ return builtIn.filter(r=>!ids.has(r.id)&&!names.has(dishKey(r.nom))).concat(extra.map(withGuide))
+}
+let previousExtra,visibleRecipes
+function recipes(){
+ if(previousExtra!==state.extra){
+  visibleRecipes=library(state.extra)
+  previousExtra=state.extra
+ }
+ return visibleRecipes.slice()
+}
+const dinner=r=>r.id!=='houmous'&&(!r.typePlat||r.typePlat==='Plat')
 const get=id=>recipes().find(r=>r.id===id)
 const units=()=>new Map(recipes().flatMap(r=>r.ingredients.map(i=>[i.nom,i.unite])))
 const stock=n=>Object.hasOwn(state.stock,n)?state.stock[n]:0
@@ -86,6 +101,10 @@ const photos = new Map([
   "poivrons-farcis-au-quinoa-et-aux-haricots-rouges"
 ].map((id,i)=>[id,i]))
 function photo(r){
+ if(Number.isInteger(r.illustration)){
+  const i=r.illustration,x=(i%4)*100/3,y=Math.floor(i%16/4)*100/3
+  return `<span aria-hidden="true" class="photo"><span style="background-image:url(images/world-${Math.floor(i/16)}.webp);background-size:400% 400%;background-position:${x}% ${y}%"></span></span>`
+ }
  const i=photos.get(r.id) ?? 38
  const sheet=1+Math.floor(i/20)
  const x=(i%4)*100/3, y=Math.floor((i%20)/4)*25
@@ -133,7 +152,7 @@ function tip(r,index){
 function introduction(r){
  if(!r.guide)return ''
  const {niveau,inspiration,description,objectif}=r.guide
- return `<div class="guide">${[niveau,inspiration].filter(Boolean).map(tag=>'<span class="tag">'+esc(tag)+'</span>').join('')}
+ return `<div class="guide">${[niveau,inspiration,r.typePlat].filter(Boolean).map(tag=>'<span class="tag">'+esc(tag)+'</span>').join('')}
  ${description?'<p>'+esc(description)+'</p>':''}
  ${objectif?'<b>'+esc(objectif)+'</b>':''}</div>`
 }
@@ -187,9 +206,14 @@ function mealRow(p,k){
 const collections=[
  ['Tout',()=>true],
  ['Saveurs d’Asie',r=>['curry','tofu','poelee','dahl-de-lentilles-corail-et-patate-douce','nouilles-satay-au-tofu-et-au-brocoli','riz-au-tofu-laque-a-lorange','curry-thai-doux-de-legumes-et-tofu','nouilles-au-chou-et-au-gingembre'].includes(r.id)||/asie|japon|corée|inde$|thaïlande|chine|vietnam/.test((r.guide?.inspiration||'').toLowerCase())],
+ ['Repas de fête',r=>r.collection==='Fêtes'],
+ ['Desserts',r=>r.typePlat==='Dessert'],
+ ['Plats',dinner],
+ ['Entrées et accompagnements',r=>r.typePlat==='Entrée ou accompagnement'||r.id==='houmous'],
  ['Autour du tofu',r=>r.ingredients.some(i=>i.nom.includes('tofu'))],
- ['Classiques français',r=>/^(parmentier-|blanquette-|galettes-de-sarrasin-|gratin-|croques-|poelee-de-pommes-)/.test(r.id)],
+ ['Classiques français',r=>r.collection==='France'||/^(parmentier-|blanquette-|galettes-de-sarrasin-|gratin-|croques-|poelee-de-pommes-)/.test(r.id)],
  ['À l’italienne',r=>r.id==='pasta'||/^(penne-|risotto-|minestrone-|gnocchis-|lasagnes-|orzo-|polenta-)/.test(r.id)],
+ ...['Japon','Corée','Thaïlande','Inde','Chine','Liban et Moyen-Orient','Mexique','Afrique','Spécial tofu'].map(label=>[label,r=>r.collection===label]),
  ['À manger avec les doigts',r=>/^(burgers-|tacos-|croques-|pitas-)/.test(r.id)]
 ]
 let collection=0,maxMinutes=0,onlyFav=false,guided=false
@@ -221,7 +245,7 @@ function matchRecipe(r,missing,fav){
  if(!collections[collection][1](r)||maxMinutes&&r.minutes>maxMinutes)return false
  if(onlyFav&&!fav||guided&&!r.guide?.objectif)return false
  if(filter===1&&missing||filter===2&&missing>2)return false
- const text=folded([r.nom,r.guide?.inspiration,...r.ingredients.map(i=>i.nom)].join(' '))
+ const text=folded([r.nom,r.collection,r.typePlat,r.guide?.inspiration,r.guide?.objectif,...r.ingredients.map(i=>i.nom)].join(' '))
  return folded(search).split(/\s+/).every(word=>text.includes(word))
 }
 function cards(){
@@ -242,7 +266,7 @@ function render(){
  $('nav').innerHTML=navigation()
  const items=basket().sort(([a],[b])=>aisle(a)-aisle(b)||a.localeCompare(b,'fr')),u=units()
  if(tab===0){
-  main.innerHTML=`<div class="hero"><div><div class="eyebrow">Mon carnet végétal · ${recipes().length} recettes</div><h1>On mange quoi ?</h1><p>${state.plan.filter(p=>!p.done).length} repas à préparer · ${items.length} produits à acheter</p>${btn('Voir ma semaine →','tab:1','primary')}</div>${photo(catalogue[0])}</div>${window.location?.protocol.startsWith('http')&&!state.packLoaded?btn('＋ Charger les 30 recettes du pack','pack','pack'):''}${exploreBar()}<div class="grid"></div>`
+  main.innerHTML=`<div class="hero"><div><div class="eyebrow">Mon carnet végétal · ${recipes().length} recettes</div><h1>On mange quoi ?</h1><p>${state.plan.filter(p=>!p.done).length} repas à préparer · ${items.length} produits à acheter</p>${btn('Voir ma semaine →','tab:1','primary')}</div>${photo(catalogue[0])}</div>${exploreBar()}<div class="grid"></div>`
   cards()
   $('#search').oninput=e=>{search=e.target.value;cards()}
   if(collection){const rail=$('.collections'),active=rail.querySelector('[aria-pressed=true]');if(active)rail.scrollLeft=active.offsetLeft-rail.offsetLeft-6}
@@ -376,7 +400,6 @@ document.addEventListener('click',e=>{
   ${btn('Retirer du planning','del:'+k,'bare')}</div>`)
  case 'step':return kitchen(k)
  case 'overview':return openRecipe(currentDish.r,currentDish.n,currentDish.k,currentDish.checked)
- case 'pack':return loadPack()
  case 'close':return modal.close()
  case 'tab':tab=k;render();window.scrollTo(0,0);return
  case 'fav':state.fav=state.fav.includes(v)?state.fav.filter(id=>id!==v):[...state.fav,v];return save()
@@ -391,10 +414,11 @@ document.addEventListener('click',e=>{
  case 'del':if(!confirm('Retirer ce repas du planning ?'))return;state.plan=state.plan.filter(x=>x!==p);return save()
  case 'clear':if(confirm('Vider la semaine sans modifier les stocks ?')){state.plan=[];state.checked={};save()}return
  case 'auto':{
-  let pool=recipes().filter(r=>!state.plan.some(p=>p.id===r.id))
+  const dinners=recipes().filter(dinner)
+  let pool=dinners.filter(r=>!state.plan.some(p=>p.id===r.id))
   for(let i=1;i<14;i+=2){
    if(state.plan.some(p=>p.k===i))continue
-   if(!pool.length)pool=recipes()
+   if(!pool.length)pool=dinners.slice()
    const r=pool.splice(Math.floor(Math.random()*pool.length),1)[0]
    state.plan.push({id:r.id,n:state.n,k:i})
   }
@@ -426,24 +450,14 @@ $('#files').onchange=async e=>{
  e.target.value=''
  return importFiles(files)
 }
-async function loadPack(){
- const button=$('.pack')
- button.disabled=true
- try{
-  const response=await fetch('packs/Miam-30-recettes-vegan.zip')
-  if(!response.ok)throw Error()
-  await importFiles([new File([await response.blob()],'Miam.zip')],true)
- }catch{toast('Pack indisponible. Vérifie le serveur sur le PC.')}
- finally{button.disabled=false}
-}
-async function importFiles(files,bundled=false){
+async function importFiles(files){
  if(!files.length)return
  const all=recipes(),names=units(),added=[]
  let skipped=0,file
  try{
   for(file of files)for(const obj of await readPack(file)){
    const r=validate(obj)
-   if(all.some(x=>x.id===r.id||x.nom.toLowerCase()===r.nom.toLowerCase())){skipped++;continue}
+   if(all.some(x=>x.id===r.id||dishKey(x.nom)===dishKey(r.nom))){skipped++;continue}
    for(const {nom,unite} of r.ingredients){
     if(names.has(nom)&&names.get(nom)!==unite)throw Error('Unité incompatible pour '+nom)
     names.set(nom,unite)
@@ -451,7 +465,7 @@ async function importFiles(files,bundled=false){
    added.push(r)
    all.push(r)
   }
-  const next={...state,packLoaded:bundled||state.packLoaded,extra:state.extra.concat(added)}
+  const next={...state,extra:state.extra.concat(added)}
   localStorage.setItem(key,JSON.stringify(next))
   state=next
   resetExplore();tab=0

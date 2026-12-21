@@ -6,7 +6,7 @@ function checkedHome(x){
  const amount=n=>Number.isFinite(n)&&n>=0
  if(!x||!integer(x.n)||!Array.isArray(x.extra)||!Array.isArray(x.plan)||!Array.isArray(x.fav))fail()
  const extra=x.extra.map(validate)
- const list=catalogue.concat(extra),ids=new Set(list.map(r=>r.id))
+ const list=library(extra),ids=new Set(list.map(r=>r.id))
  if(ids.size!==list.length||!x.fav.every(v=>ids.has(v)))fail()
  const names=new Map()
  for(const r of list)for(const i of r.ingredients){

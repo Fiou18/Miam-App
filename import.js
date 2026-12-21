@@ -14,7 +14,23 @@ function validate(r){
   const unite=({kg:'g',l:'ml'})[i.unite]||i.unite
   return {nom,unite,quantite:i.quantite*(unite===i.unite?1:1000)}
  })
- return {id:r.id,nom:r.nom.trim(),minutes:r.minutes,portions:r.portions,ingredients,etapes:r.etapes}
+ const recipe={id:r.id,nom:r.nom.trim(),minutes:r.minutes,portions:r.portions,ingredients,etapes:r.etapes}
+ if(r.guide!==undefined){
+  if(!r.guide||typeof r.guide!=='object'||Array.isArray(r.guide))fail()
+  const guide={}
+  for(const field of ['niveau','inspiration','description','objectif','variante']){
+   if(r.guide[field]===undefined)continue
+   if(!valid(r.guide[field]))fail()
+   guide[field]=r.guide[field].trim()
+  }
+  const tips=r.guide.conseils
+  if(tips!==undefined){
+   if(!Array.isArray(tips)||tips.length!==r.etapes.length||!tips.every(s=>s===null||valid(s)))fail()
+   guide.conseils=tips
+  }
+  recipe.guide=guide
+ }
+ return recipe
 }
 // ZIP classique, répertoire central, sans extraction sur disque.
 async function readPack(file){

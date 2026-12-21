@@ -78,7 +78,7 @@ const catalogue = [
   {
     "id": "tofu",
     "nom": "Riz sauté au tofu doré",
-    "minutes": 25,
+    "minutes": 30,
     "portions": 2,
     "ingredients": [
       {
@@ -108,10 +108,26 @@ const catalogue = [
       }
     ],
     "etapes": [
-      "Cuire le riz et l’égoutter.",
-      "Sécher le tofu, le couper en dés et le dorer 6 min dans l’huile.",
-      "Ajouter les carottes râpées et cuire 4 min. Incorporer le riz et la sauce soja puis faire sauter 2 min."
-    ]
+      "Rince le riz et cuis-le selon les indications du paquet. Pendant la cuisson, prépare le tofu et les carottes. Dès que le riz est cuit, étale-le sur une grande assiette pour laisser la vapeur s’échapper.",
+      "Égoutte le tofu ferme et enveloppe-le dans un torchon propre. Presse doucement avec les paumes, puis coupe-le en dés de 2 cm. Râpe les carottes avec la grosse grille.",
+      "Chauffe l’huile à feu moyen-vif dans une grande poêle. Dispose les dés en une seule couche. Laisse-les dorer 2 à 3 min sans les remuer, puis retourne-les. Compte 6 à 8 min au total. Réserve sur une assiette.",
+      "Dans la même poêle, fais revenir les carottes 3 min. Ajoute le riz en séparant les grains avec la spatule et fais sauter 2 min.",
+      "Verse la sauce soja sur le riz et remue jusqu’à ce qu’elle soit absorbée. Remets le tofu dans la poêle juste le temps de le réchauffer. Sers aussitôt."
+    ],
+    "guide": {
+      "niveau": "Débutant",
+      "inspiration": "Asie de l’Est",
+      "description": "Des dés dorés sur les bords, tendres à cœur, avec du riz sauté et des carottes encore légèrement croquantes.",
+      "objectif": "Faire dorer le tofu sans qu’il accroche",
+      "conseils": [
+        "Si le riz forme des paquets humides, sépare-les à la fourchette sur l’assiette. Les grains se détacheront mieux dans la poêle.",
+        "La surface doit être mate. Si tu vois encore des gouttes, tamponne les dés. L’eau qui s’évapore retarde la coloration.",
+        "Soulève un seul dé avec la spatule. S’il résiste, attends encore 30 secondes. S’il se détache et que sa face est dorée, retourne les autres. Si les dés se touchent, cuis-les en deux fois.",
+        "Le fond de la poêle doit grésiller. Si du liquide s’accumule, laisse-le s’évaporer avant d’ajouter le riz.",
+        "En versant la sauce sur le riz, tu préserves la croûte du tofu. Pour un contraste plus marqué, dépose les dés directement sur chaque bol."
+      ],
+      "variante": "Pour des bords plus irréguliers et croustillants, déchire le tofu à la main en bouchées de taille similaire au lieu de le couper en dés."
+    }
   },
   {
     "id": "soupe",

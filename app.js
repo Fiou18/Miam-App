@@ -126,6 +126,17 @@ async function keepScreen(){
   request.onrelease=()=>{if(lock===request)lock=null}
  }catch{/* Le téléphone peut refuser le maintien de l’écran. */}
 }
+function tip(r,index){
+ const advice=r.guide?.conseils?.[index]
+ return advice?`<details class="tip"><summary>Le bon geste</summary><div>${esc(advice)}</div></details>`:''
+}
+function introduction(r){
+ if(!r.guide)return ''
+ const {niveau,inspiration,description,objectif}=r.guide
+ return `<div class="guide">${[niveau,inspiration].filter(Boolean).map(tag=>'<span class="tag">'+esc(tag)+'</span>').join('')}
+ ${description?'<p>'+esc(description)+'</p>':''}
+ ${objectif?'<b>'+esc(objectif)+'</b>':''}</div>`
+}
 function kitchen(index){
  const {r,n,k}=currentDish
  const total=r.etapes.length
@@ -133,7 +144,7 @@ function kitchen(index){
  show(r.nom,`<div id="stepper">
   <small>Étape ${index+1} sur ${total} · ${n} pers.</small>
   <progress max="${total}" value="${index+1}"></progress>
-  <p>${esc(r.etapes[index])}</p>
+  <p>${esc(r.etapes[index])}</p>${tip(r,index)}
   <div class="line">${index?btn('Précédente','step:'+(index-1)):''}${last?btn('Terminer','overview','primary'):btn('Suivante →','step:'+(index+1),'primary')}</div>
   <details><summary>Voir les ingrédients</summary>${ingredientList(r,n)}</details>
   </div>`,'← Retour à la fiche','overview')
@@ -177,8 +188,9 @@ function cards(){
  const list=recipes().map((r,i)=>{
   const missing=needs([{id:r.id,n:state.n}]).length,fav=state.fav.includes(r.id)
   if(!folded(r.nom).includes(folded(search))&&!r.ingredients.some(x=>folded(x.nom).includes(folded(search))))return ''
+  if(filter==4&&!r.guide?.objectif)return ''
   if(filter==1&&missing||filter==2&&!fav||filter==3&&missing>2)return ''
-  return `<article><button class="art" style="background:${['#e7daba','#f7c9b3','#cbdcc7','#f4dbb1'][i%4]}" data-action="view:${r.id}" aria-label="Voir ${esc(r.nom)}">${photo(r)}</button><section><div class="line"><small>${r.minutes} min · ${state.n} pers.</small><button class="bare" aria-label="Favori · ${esc(r.nom)}" aria-pressed="${fav}" data-action="fav:${r.id}">${fav?'♥':'♡'}<span> Favori</span></button></div><h3><button class="dish-name" data-action="view:${r.id}">${esc(r.nom)}</button></h3><div><span class="tag">${missing?missing+' à acheter':'En stock'}</span></div><div class="line">${btn('Voir la recette','view:'+r.id)}${btn('＋ Planifier','add:'+r.id,'primary')}</div></section></article>`
+  return `<article><button class="art" style="background:${['#e7daba','#f7c9b3','#cbdcc7','#f4dbb1'][i%4]}" data-action="view:${r.id}" aria-label="Voir ${esc(r.nom)}">${photo(r)}${r.guide?.objectif?'<span class="lesson">Pas à pas</span>':''}</button><section><div class="line"><small>${r.minutes} min · ${state.n} pers.</small><button class="bare" aria-label="Favori · ${esc(r.nom)}" aria-pressed="${fav}" data-action="fav:${r.id}">${fav?'♥':'♡'}<span> Favori</span></button></div><h3><button class="dish-name" data-action="view:${r.id}">${esc(r.nom)}</button></h3><div><span class="tag">${missing?missing+' à acheter':'En stock'}</span></div><div class="line">${btn('Voir la recette','view:'+r.id)}${btn('＋ Planifier','add:'+r.id,'primary')}</div></section></article>`
  }).join('')
  $('.grid').innerHTML=list||'<p>Aucune recette ne correspond. Essaie un autre filtre.</p>'
 }
@@ -186,7 +198,7 @@ function render(){
  $('nav').innerHTML=navigation()
  const items=basket().sort(([a],[b])=>aisle(a)-aisle(b)||a.localeCompare(b,'fr')),u=units()
  if(tab===0){
-  main.innerHTML=`<div class="hero"><div><div class="eyebrow">Mon carnet végétal · ${recipes().length} recettes</div><h1>On mange quoi ?</h1><p>${state.plan.filter(p=>!p.done).length} repas à préparer · ${items.length} produits à acheter</p>${btn('Voir ma semaine →','tab:1','primary')}</div>${photo(catalogue[0])}</div>${window.location?.protocol.startsWith('http')&&!state.packLoaded?btn('＋ Charger les 30 recettes du pack','pack','pack'):''}<div class="line filters"><input id="search" type="search" placeholder="Recette ou ingrédient…" value="${esc(search)}"><select id="filter">${options(['Toutes les recettes','Avec mes stocks','Mes favoris','2 achats maximum'],filter)}</select>${btn('Foyer · '+state.n+' pers.','family','family')}</div><div class="grid"></div>`
+  main.innerHTML=`<div class="hero"><div><div class="eyebrow">Mon carnet végétal · ${recipes().length} recettes</div><h1>On mange quoi ?</h1><p>${state.plan.filter(p=>!p.done).length} repas à préparer · ${items.length} produits à acheter</p>${btn('Voir ma semaine →','tab:1','primary')}</div>${photo(catalogue[0])}</div>${window.location?.protocol.startsWith('http')&&!state.packLoaded?btn('＋ Charger les 30 recettes du pack','pack','pack'):''}<div class="line filters"><input id="search" type="search" placeholder="Recette ou ingrédient…" value="${esc(search)}"><select id="filter">${options(['Toutes les recettes','Avec mes stocks','Mes favoris','2 achats maximum','Pas à pas'],filter)}</select>${btn('Foyer · '+state.n+' pers.','family','family')}</div><div class="grid"></div>`
   cards()
   $('#search').oninput=e=>{search=e.target.value;cards()}
   $('#filter').onchange=e=>{filter=e.target.value;cards()}
@@ -270,7 +282,7 @@ function openRecipe(r,n,k,checked=new Set()){
    try{history.pushState({miamMeal:k},'')}catch{/* Navigation locale restreinte */}
   }
  }
-  show(r.nom,`${photo(r)}<p>${r.minutes} min · ${n} portions</p>${btn('Mode cuisine →','step:0','primary start')}<h3>Ingrédients</h3>${ingredientList(r,n)}<h3>Préparation</h3><ol>${r.etapes.map(s=>'<li>'+esc(s)+'</li>').join('')}</ol>${!planned?btn('Planifier ce plat','add:'+r.id,'primary'):btn('← Retour au planning','close','primary')}`,planned?'← Retour au planning':'← Retour aux recettes')
+  show(r.nom,`${photo(r)}<p>${r.minutes} min · ${n} portions</p>${introduction(r)}${btn('Mode cuisine →','step:0','primary start')}<h3>Ingrédients</h3>${ingredientList(r,n)}<h3>Préparation</h3><ol>${r.etapes.map((s,i)=>'<li>'+esc(s)+tip(r,i)+'</li>').join('')}</ol>${r.guide?.variante?'<aside class="variation"><b>Variante</b><div>'+esc(r.guide.variante)+'</div></aside>':''}${!planned?btn('Planifier ce plat','add:'+r.id,'primary'):btn('← Retour au planning','close','primary')}`,planned?'← Retour au planning':'← Retour aux recettes')
 }
 function familyForm(){
  show('Taille du foyer',`<p>Ce réglage s’applique aux nouvelles recettes planifiées et aux dîners automatiques du foyer. Les repas déjà prévus gardent leurs portions.</p>

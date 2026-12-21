@@ -170,3 +170,14 @@ nav svg{display:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linec
 .space output{overflow-wrap:anywhere;user-select:all}
 .space .error{color:#963618}
 @media(max-width:500px){.tools button,#import{font-size:13px;padding:9px}.bar{gap:4px}}
+
+.art{position:relative}
+.lesson{position:absolute;bottom:6px;left:6px;color:#fffefa;background:#184936;padding:4px 10px;border-radius:20px;font-size:12px}
+.guide{margin:0 0 16px}
+.guide .tag{display:inline-block;margin:0 6px 6px 0}
+.guide p{margin:6px 0 10px;color:inherit}
+.tip,.variation{margin:8px 0 14px;padding:0 14px;border-radius:14px;background:#edf3e6;color:#214e3c}
+.tip summary,#stepper .tip summary{font-weight:650;cursor:pointer;padding:12px 0}
+.tip div{padding:0 0 14px}
+.variation{padding:14px;background:#f8dfbf}
+dialog ol{padding-left:24px}

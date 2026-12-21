@@ -172,7 +172,8 @@ function kitchen(index){
   <small>Étape ${index+1} sur ${total} · ${n} pers.</small>
   <progress max="${total}" value="${index+1}"></progress>
   <p>${esc(r.etapes[index])}</p>${tip(r,index)}
-  <div class="line">${index?btn('Précédente','step:'+(index-1)):''}${last?btn('Terminer','overview','primary'):btn('Suivante →','step:'+(index+1),'primary')}</div>
+  <div class="line">${index?btn('Précédente','step:'+(index-1)):''}${last?btn('Terminer','finish','primary'):btn('Suivante →','step:'+(index+1),'primary')}</div>
+  ${dishComments(r).length?'<details class="kitchen-comments"><summary>Commentaires du foyer ('+dishComments(r).length+')</summary>'+commentList(r,false)+'</details>':''}
   </div>
   <details id="cook-list" ${wideKitchen?.matches?'open':''}><summary>Voir les ingrédients</summary><div id="cook-scroll"><h3>Ingrédients</h3>${ingredientList(r,n)}</div></details>
   </div>`,'← Retour à la fiche','overview')
@@ -501,7 +502,82 @@ function show(title,html,back='Fermer',action='close'){
  modal.showModal()
  modal.scrollTop=0
 }
-function openRecipe(r,n,k,checked=new Set()){
+function dishComments(r){
+ return (state.comments||[]).filter(c=>c.recipe===r.id)
+}
+function commentList(r,editable){
+ return dishComments(r).map(c=>`<div class="dish-comment">
+  <small>${new Date(c.at).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})} · ${c.n} pers.${c.edited?' · modifié':''}</small>
+  <div class="comment-text">${esc(c.text)}</div>
+  ${editable?btn('Modifier','edit-comment:'+c.at,'bare')+btn('Supprimer','remove-comment:'+c.at,'bare'):''}
+ </div>`).join('')
+}
+function commentPanel(r,open=false){
+ const count=dishComments(r).length
+ return `<details id="dish-comments" ${open?'open':''}>
+ <summary>Commentaires du foyer${count?' ('+count+')':''}</summary>
+ <div class="comment-content">
+ <label for="comment-text">À retenir pour la prochaine fois</label>
+ <textarea id="comment-text" rows="3" maxlength="1500" placeholder="J’ai remplacé le seitan par du tofu fumé et ajouté 5 min de cuisson."></textarea>
+ <small>Visible uniquement dans ton foyer. La recette et les courses restent inchangées.</small>
+ <div class="row">${btn('Ajouter un commentaire','save-comment','primary')}<button hidden data-action="cancel-comment">Annuler</button></div>
+ <div id="comment-feedback" aria-live="polite"></div>
+ ${commentList(r,true)}
+ </div></details>`
+}
+function updateComment(action,at){
+ const {r,n}=currentDish
+ const area=$('#comment-text'),feedback=$('#comment-feedback')
+ const previous=state.comments||[]
+ const target=dishComments(r).find(c=>c.at===at)
+ const panel=$('#dish-comments')
+ if(action==='edit-comment'){
+  if(!target)return
+  area.value=target.text
+  area.dataset.edit=String(at)
+  $('[data-action="save-comment"]').textContent='Enregistrer'
+  $('[data-action="cancel-comment"]').hidden=false
+  feedback.textContent=''
+  area.focus()
+  return
+ }
+ let msg=''
+ if(action==='remove-comment'){
+  if(!target||!confirm('Supprimer ce commentaire pour tout le foyer ?'))return
+  state.comments=previous.filter(c=>c!==target)
+  msg='Commentaire supprimé.'
+ }else if(action==='save-comment'){
+  const text=area.value.trim()
+  if(!text){feedback.textContent='Écris un commentaire avant de l’ajouter.';area.focus();return}
+  if(area.dataset.edit){
+   const original=dishComments(r).find(c=>c.at===Number(area.dataset.edit))
+   if(!original){feedback.textContent='Ce commentaire a été retiré.';return}
+   state.comments=previous.map(c=>c===original?{...c,text,edited:true}:c)
+   msg='Commentaire modifié.'
+  }else{
+   let stamp=Date.now()
+   while(previous.some(c=>c.at===stamp))stamp++
+   state.comments=[{recipe:r.id,n,text,at:stamp},...previous]
+   msg='Commentaire ajouté.'
+  }
+ }
+ if(msg){
+  try{persist()}catch{
+   state.comments=previous
+   feedback.textContent='Enregistrement impossible. Vérifie le stockage de cet appareil.'
+   return
+  }
+ }
+ panel.outerHTML=commentPanel(r,true)
+ $('#comment-feedback').textContent=msg
+ if(action==='remove-comment'&&Number(area.dataset.edit)!==at){
+  if(area.dataset.edit)updateComment('edit-comment',Number(area.dataset.edit))
+  $('#comment-text').value=area.value
+ }
+ $('#dish-comments summary').focus({preventScroll:true})
+ $('#dish-comments').scrollIntoView({block:'start'})
+}
+function openRecipe(r,n,k,checked=new Set(),finished=false){
  releaseScreen()
  currentDish={r,n,k,checked}
  const planned=k!==null
@@ -511,7 +587,8 @@ function openRecipe(r,n,k,checked=new Set()){
    try{history.pushState({miamMeal:k},'')}catch{/* Navigation locale restreinte */}
   }
  }
-  show(r.nom,`${photo(r)}<p>${r.minutes} min · ${n} portions</p>${introduction(r)}${btn('Mode cuisine →','step:0','primary start')}${seasonDetails(r)}${nutritionPanel([r])}<h3>Ingrédients</h3>${ingredientList(r,n)}<h3>Préparation</h3><ol>${r.etapes.map((s,i)=>'<li>'+esc(s)+tip(r,i)+'</li>').join('')}</ol>${r.guide?.variante?'<aside class="variation"><b>Variante</b><div>'+esc(r.guide.variante)+'</div></aside>':''}${!planned?btn('Planifier ce plat','add:'+r.id,'primary'):btn('← Retour au planning','close','primary')}`,planned?'← Retour au planning':tab===4?(learnPage===1?'← Retour à l’aliment':'← Retour à la leçon'):tab==='favorites'?'← Retour aux favoris':'← Retour aux recettes')
+  show(r.nom,`${photo(r)}<p>${r.minutes} min · ${n} portions</p>${introduction(r)}${btn('Mode cuisine →','step:0','primary start')}${commentPanel(r,finished)}${seasonDetails(r)}${nutritionPanel([r])}<h3>Ingrédients</h3>${ingredientList(r,n)}<h3>Préparation</h3><ol>${r.etapes.map((s,i)=>'<li>'+esc(s)+tip(r,i)+'</li>').join('')}</ol>${r.guide?.variante?'<aside class="variation"><b>Variante</b><div>'+esc(r.guide.variante)+'</div></aside>':''}${!planned?btn('Planifier ce plat','add:'+r.id,'primary'):btn('← Retour au planning','close','primary')}`,planned?'← Retour au planning':tab===4?(learnPage===1?'← Retour à l’aliment':'← Retour à la leçon'):tab==='favorites'?'← Retour aux favoris':'← Retour aux recettes')
+ if(finished)$('#dish-comments').scrollIntoView?.({block:'start'})
 }
 function familyForm(){
  show('Taille du foyer',`<p>Ce réglage s’applique aux nouvelles recettes planifiées et aux dîners automatiques du foyer. Les repas déjà prévus gardent leurs portions.</p>
@@ -573,6 +650,8 @@ document.addEventListener('click',e=>{
   ${p.done?'':btn('J’ai cuisiné','cook:'+k,'primary')+btn('Modifier','edit:'+k)}
   ${btn('Retirer du planning','del:'+k,'bare')}</div>`)
  case 'step':return kitchen(k)
+ case 'save-comment':case 'edit-comment':case 'remove-comment':case 'cancel-comment':return updateComment(a,k)
+ case 'finish':return openRecipe(currentDish.r,currentDish.n,currentDish.k,currentDish.checked,true)
  case 'overview':return openRecipe(currentDish.r,currentDish.n,currentDish.k,currentDish.checked)
  case 'close':return modal.close()
  case 'favorites':case 'tab':tab=a==='favorites'?'favorites':k;render();window.scrollTo(0,0);return
@@ -633,7 +712,11 @@ document.addEventListener('click',e=>{
   if(!confirm('Déduire les ingrédients de ce repas des placards ?'))return
   for(const [name,q] of needs([p],false))state.stock[name]=Math.max(0,stock(name)-q)
   p.done=true
-  return save('Repas cuisiné · Stocks actualisés')
+  try{persist()}catch{return toast('Stockage saturé. Modifications non enregistrées.')}
+  render()
+  openRecipe(get(p.id),p.n,p.k,new Set(),true)
+  $('#comment-feedback').textContent='Repas cuisiné · Stocks actualisés'
+  return
  }
  }
 })

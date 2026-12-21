@@ -406,3 +406,15 @@ div.ingredient{cursor:default;gap:4px;padding:3px 0}
  .bar strong{font-size:32px}
  .tools button,nav button{font-size:14px;padding-inline:5px}
 }
+
+#dish-comments,.kitchen-comments{background:#f0f5ea;border-radius:16px;padding:0 15px;margin-bottom:16px;scroll-margin-top:84px}
+#dish-comments summary,#stepper .kitchen-comments summary{cursor:pointer;font-weight:650;padding:14px 0}
+.comment-content{padding-bottom:14px}
+.comment-content label{font-weight:600}
+#comment-text{display:block;width:100%;margin:7px 0;padding:12px;border:1px solid #aebfa7;border-radius:12px;resize:vertical;font:inherit;font-size:16px;color:inherit}
+.comment-content .row{margin-top:12px;gap:6px}
+#comment-feedback:not(:empty){font-weight:600;margin:12px 0}
+.dish-comment{padding:12px 0;border-top:1px solid #ccd9c5;margin-top:12px}
+.comment-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin-top:4px}
+.dish-comment button{padding:10px 12px 10px 0;min-height:44px}
+.dish-comment button:last-child{color:#943e23}

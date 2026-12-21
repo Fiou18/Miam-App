@@ -32,7 +32,15 @@ function checkedHome(x){
   if(!names.has(name)||!amount(q)||q<=0)fail()
   return [name,q]
  }))
- return {extra,stock,checked,paid,plan,n:x.n,fav:x.fav,onlyStock:!!x.onlyStock,packLoaded:!!x.packLoaded}
+ const seen=new Set()
+ if(x.comments!==undefined&&!Array.isArray(x.comments))fail()
+ const comments=(x.comments||[]).map(({recipe,n,at,text,edited})=>{
+  if(!ids.has(recipe)||!integer(n)||!Number.isSafeInteger(at)||at<1||at>8640000000000000||seen.has(at))fail()
+  if(typeof text!=='string'||!text.trim()||text.length>1500)fail()
+  seen.add(at)
+  return {recipe,n,at,text,edited:!!edited}
+ })
+ return {extra,stock,checked,paid,comments,plan,n:x.n,fav:x.fav,onlyStock:!!x.onlyStock,packLoaded:!!x.packLoaded}
 }
 function backup(){
  const a=document.createElement('a')

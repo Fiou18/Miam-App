@@ -197,3 +197,48 @@ dialog ol{padding-left:24px}
 .results button{padding:8px;color:#24523e;font-size:13px}
 .results+.grid{margin-top:4px}
 @media(min-width:851px){.filters input{flex:1}}
+
+/* École végétale */
+.school{max-width:860px;margin:auto}
+.school .hero{background:#e2edda}
+.school .hero p{color:#315843}
+.school progress{display:block;width:min(330px,100%);height:12px;accent-color:#214e3c;margin:18px 0 4px}
+#practice-count{font-size:13px;font-weight:600}
+.school-search{display:flex;gap:8px;margin-bottom:12px}
+#school-query{flex:1;min-width:0}
+#school-topics{gap:6px}
+#school-topics[hidden]{display:none}
+#school-topics button{border-radius:24px;padding:9px 13px;font-size:14px}
+#school-topics button[aria-pressed=true]{background:#214e3c;color:white;border-color:#214e3c}
+#school-title{margin:22px 0 14px}
+.course{background:#fffefa;border:1px solid #dedfd4;border-radius:20px;margin-bottom:12px}
+.course[open]{border-color:#9bb39b}
+.course summary,.exercise{display:grid;grid-template-columns:64px minmax(0,1fr) 18px;gap:14px;align-items:center;text-align:left;cursor:pointer;padding:14px}
+.course summary::-webkit-details-marker{display:none}
+.course summary:after,.exercise:after{content:'+';font:24px system-ui;color:#24523e}
+.course[open] summary:after{content:'−'}
+.course summary b{display:block;font:600 22px/1.16 Georgia;margin-top:3px}
+.course .photo{width:64px;height:64px;border-radius:16px}
+.course .photo>span{width:120px;margin-left:-28px}
+.course-body{padding:0 22px 10px}
+.course-body ol{padding-left:22px}
+.course-body li{margin:8px 0}
+.course-body li::marker{font-weight:bold;color:#a5451d}
+.course-body aside{background:#f8dfbf;border-radius:14px;padding:14px;margin:12px 0 22px}
+.course-body h3{margin-bottom:10px}
+.exercise{width:100%;padding:8px;margin:6px 0;grid-template-columns:48px minmax(0,1fr) 18px;overflow-wrap:anywhere}
+.exercise:after{content:'›'}
+.exercise small{display:block;font-weight:400}
+.exercise .photo{width:48px;height:48px;border-radius:10px}
+.exercise .photo>span{width:90px;margin-left:-21px}
+.practice{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:54px;font-weight:600}
+@media(min-width:851px) and (max-width:1050px){nav{gap:2px}nav button{padding:10px 7px}}
+@media(max-width:850px){nav{grid-template-columns:repeat(5,minmax(0,1fr))}nav button{font-size:clamp(10px,2.95vw,12px);min-width:0}}
+@media(max-width:500px){
+ .course summary{gap:10px;grid-template-columns:52px minmax(0,1fr) 16px;padding:12px}
+ .course summary .photo{width:52px;height:52px;border-radius:12px}
+ .course summary .photo>span{width:98px;margin-left:-23px}
+ .course summary b{font-size:19px}
+ .course-body{padding:0 14px 8px}
+ .course-body li{padding-right:0}
+}

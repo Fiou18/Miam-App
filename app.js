@@ -23,7 +23,7 @@ const units=()=>new Map(recipes().flatMap(r=>r.ingredients.map(i=>[i.nom,i.unite
 const stock=n=>Object.hasOwn(state.stock,n)?state.stock[n]:0
 const qty=(q,u)=>Number(q.toFixed(3)).toLocaleString('fr-FR')+' '+u+(u==='pièce'&&q>1?'s':'')
 const days='Lundi Mardi Mercredi Jeudi Vendredi Samedi Dimanche'.split(' ')
-const tabs=['Recettes','Planning','Courses','Placards']
+const tabs=['Recettes','Planning','Courses','Placards','Apprendre']
 let tab=0,search='',filter='',timer
 function toast(msg){
  clearTimeout(timer)
@@ -114,7 +114,8 @@ const icons=[
  'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
  'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15h2m4 0h2',
  'M2 4h3l3 12h11l3-9H6M10 20h.1m7.9 0h.1',
- 'M4 3h16v18H4zM4 11h16M8 7v1m0 7v2'
+ 'M4 3h16v18H4zM4 11h16M8 7v1m0 7v2',
+ 'M12 21V10M12 14C4 14 3 10 3 6C9 6 12 9 12 14M12 11C12 5 16 3 21 3C21 9 18 11 12 11M6 21H18'
 ]
 function navigation(){
  return tabs.map((s,i)=>`<button data-action="tab:${i}" ${tab===i?'class="active" aria-current="page"':''}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[i]}"/></svg>${s}</button>`).join('')
@@ -299,6 +300,8 @@ function render(){
    input.oninput=()=>{box.checked=true;update()}
    box.onchange=()=>{if(!box.checked)input.value=suggested(q,u.get(name));update()}
   })
+ }else if(tab===4){
+  school()
  }else{
   main.innerHTML=`<h1>Mes placards</h1>
    <div class="pantry-tools"><input id="pantry-search" type="search" aria-label="Rechercher dans les placards" placeholder="Chercher un ingrédient…" value="${esc(pantryQuery)}">
@@ -350,7 +353,7 @@ function openRecipe(r,n,k,checked=new Set()){
    try{history.pushState({miamMeal:k},'')}catch{/* Navigation locale restreinte */}
   }
  }
-  show(r.nom,`${photo(r)}<p>${r.minutes} min · ${n} portions</p>${introduction(r)}${btn('Mode cuisine →','step:0','primary start')}<h3>Ingrédients</h3>${ingredientList(r,n)}<h3>Préparation</h3><ol>${r.etapes.map((s,i)=>'<li>'+esc(s)+tip(r,i)+'</li>').join('')}</ol>${r.guide?.variante?'<aside class="variation"><b>Variante</b><div>'+esc(r.guide.variante)+'</div></aside>':''}${!planned?btn('Planifier ce plat','add:'+r.id,'primary'):btn('← Retour au planning','close','primary')}`,planned?'← Retour au planning':'← Retour aux recettes')
+  show(r.nom,`${photo(r)}<p>${r.minutes} min · ${n} portions</p>${introduction(r)}${btn('Mode cuisine →','step:0','primary start')}<h3>Ingrédients</h3>${ingredientList(r,n)}<h3>Préparation</h3><ol>${r.etapes.map((s,i)=>'<li>'+esc(s)+tip(r,i)+'</li>').join('')}</ol>${r.guide?.variante?'<aside class="variation"><b>Variante</b><div>'+esc(r.guide.variante)+'</div></aside>':''}${!planned?btn('Planifier ce plat','add:'+r.id,'primary'):btn('← Retour au planning','close','primary')}`,planned?'← Retour au planning':tab===4?'← Retour à la leçon':'← Retour aux recettes')
 }
 function familyForm(){
  show('Taille du foyer',`<p>Ce réglage s’applique aux nouvelles recettes planifiées et aux dîners automatiques du foyer. Les repas déjà prévus gardent leurs portions.</p>
@@ -381,6 +384,16 @@ document.addEventListener('click',e=>{
  if(!action)return
  const [a,v]=action.split(':'),k=Number(v),p=state.plan.find(x=>x.k===k)
  switch(a){
+ case 'topic':
+  schoolTopic=k
+  main.querySelectorAll('#school-topics button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.action===action))
+  return schoolList()
+ case 'school-clear':
+  schoolQuery=''
+  $('#school-query').value=''
+  schoolList()
+  $('#school-query').focus()
+  return
  case 'collection':
   collection=k
   main.querySelectorAll('.collections button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.action===action))

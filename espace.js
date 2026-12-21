@@ -28,7 +28,11 @@ function checkedHome(x){
   if(!q||!amount(q.need)||!(q.amount===null||amount(q.amount)))fail()
   return [name,{need:q.need,amount:q.amount}]
  }))
- return {extra,stock,checked,plan,n:x.n,fav:x.fav,onlyStock:!!x.onlyStock,packLoaded:!!x.packLoaded}
+ const paid=Object.fromEntries(Object.entries(x.paid??{}).map(([name,q])=>{
+  if(!names.has(name)||!amount(q)||q<=0)fail()
+  return [name,q]
+ }))
+ return {extra,stock,checked,paid,plan,n:x.n,fav:x.fav,onlyStock:!!x.onlyStock,packLoaded:!!x.packLoaded}
 }
 function backup(){
  const a=document.createElement('a')
@@ -142,6 +146,26 @@ function localOnly(){
  badge.hidden=true
  location.reload()
 }
+// Ne fusionner automatiquement que des changements de caddie indépendants.
+let baseHome
+function sameValue(a,b){
+ if(a===b)return true
+ if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false
+ return Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.hasOwn(b,k)&&sameValue(a[k],b[k]))
+}
+function mergeCart(base,local,remote){
+ if(!base)return
+ const {checked:before,...rest}=base,{checked:mine,...here}=local,{checked:other,...there}=remote
+ if(!sameValue(rest,here)||!sameValue(rest,there))return
+ const checked={...other}
+ for(const name of new Set([...Object.keys(before),...Object.keys(mine)])){
+  if(sameValue(mine[name],before[name]))continue
+  if(!sameValue(other[name],before[name])&&!sameValue(other[name],mine[name]))return
+  if(Object.hasOwn(mine,name))checked[name]=mine[name]
+  else delete checked[name]
+ }
+ return {...remote,checked}
+}
 function applyHome(result){
  const next=checkedHome(result.payload)
  key='miam:home:'+result.id
@@ -149,6 +173,7 @@ function applyHome(result){
  Object.assign(session,{home:result.id,owner:result.owner,version:result.revision,dirty:false})
  remember()
  state=next
+ baseHome=checkedHome(next)
  conflict=false
  statusText('Foyer synchronisé')
  render()
@@ -177,12 +202,37 @@ async function reconcile(choice){
   remember()
  }
  if(session.dirty){
-  const saved=await rpc('write',{target,expected:session.version,data:state})
+  const sent=checkedHome(state)
+  const saved=await rpc('write',{target,expected:session.version,data:sent})
   if(saved.conflict){
+   if(!choice&&baseHome&&generation===changes){
+    const fresh=await rpc('read',{target})
+    if(fresh.id===target&&fresh.payload&&generation===changes){
+     const merged=mergeCart(baseHome,sent,checkedHome(fresh.payload))
+     if(merged){
+      const retry=await rpc('write',{target,expected:fresh.revision,data:merged})
+      if(!retry.conflict){
+       if(generation===changes){
+        applyHome({...fresh,revision:retry.revision,payload:merged})
+        return
+       }
+       session.version=retry.revision
+       baseHome=merged
+       for(const [name,value] of Object.entries(merged.checked)){
+        if(sameValue(state.checked[name],sent.checked[name]))state.checked[name]=value
+       }
+       persist()
+       render()
+       return
+      }
+     }
+    }
+   }
    conflict=true
    statusText('Versions différentes · Choisir')
    return
   }
+  baseHome=sent
   session.version=saved.revision
   session.dirty=generation!==changes
   remember()
@@ -273,6 +323,7 @@ if(session?.home){
  if(saved){
   key='miam:home:'+session.home
   state=checkedHome(JSON.parse(saved))
+  if(!session.dirty)baseHome=checkedHome(state)
   render()
   statusText('Foyer · Vérification…')
   syncHome()
@@ -282,7 +333,8 @@ if(session?.home){
  }
 }
 if(cloud){
- setInterval(syncHome,10000)
+ setInterval(()=>{if(tab!==2||shopping!=='store')syncHome()},10000)
+ setInterval(()=>{if(tab===2&&shopping==='store')syncHome()},3000)
  window.addEventListener('focus',syncHome)
  window.addEventListener('online',syncHome)
  document.addEventListener('visibilitychange',syncHome)

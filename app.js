@@ -56,6 +56,7 @@ function purchase(name,need){
  return entry?.need===need?entry.amount:undefined
 }
 const basket=()=>needs(state.plan.filter(p=>!p.done))
+ .map(([n,q])=>[n,q-(Object.hasOwn(state.paid||{},n)?state.paid[n]:0)]).filter(([,q])=>q>1e-8)
 const btn=(label,action,style='')=>`<button class="${style}" data-action="${action}">${label}</button>`
 const options=(a,v)=>a.map((s,i)=>`<option value="${i}" ${i==v?'selected':''}>${esc(s)}</option>`).join('')
 const portions=n=>`<label>Portions <input id="n" type="number" min="1" max="30" value="${n}"></label>`
@@ -321,9 +322,89 @@ function cards(){
  $('#reset-search').hidden=!(collection||season||search||active.length)
  $('.grid').innerHTML=list||'<p>Aucune recette ne correspond. Essaie un autre filtre.</p>'
 }
+let shopping='list'
+const byAisle=([a],[b])=>aisle(a)-aisle(b)||a.localeCompare(b,'fr')
+function shoppingText(){
+ const u=units()
+ let last=-1,text=''
+ for(const [name,q] of basket().sort(byAisle)){
+  if(purchase(name,q)!==undefined)continue
+  if(last!==aisle(name)){
+   last=aisle(name)
+   text+='\n\n'+aisles[last]
+  }
+  text+='\n• '+name+' — '+qty(suggested(q,u.get(name)),u.get(name))
+ }
+ return text?'Miam · À acheter'+text:''
+}
+async function sendList(copy){
+ const text=shoppingText()
+ if(!text)return toast('Rien à partager.')
+ if(!copy&&navigator.share){
+  try{return await navigator.share({text})}
+  catch(e){if(e.name==='AbortError')return}
+ }
+ if(copy){
+  try{await navigator.clipboard.writeText(text);return toast('Liste copiée')}
+  catch{}
+ }
+ show('Liste à partager','<p>Copie le texte dans ta messagerie.</p><textarea id="share-text" readonly rows="12">'+esc(text)+'</textarea>')
+ $('#share-text').select()
+}
+function shoppingPage(items,u){
+ const cart=items.filter(([n,q])=>purchase(n,q)!==undefined)
+ const left=items.length-cart.length,paid=Object.entries(state.paid||{}).sort(byAisle)
+ if(!items.length||(!cart.length&&shopping==='review'))shopping='list'
+ const store=shopping==='store',review=shopping==='review'
+ function rows(selected,compact){
+  let last=-1,html=''
+  items.forEach(([name,q],i)=>{
+   const amount=purchase(name,q),unit=u.get(name),inCart=amount!==undefined
+   if(selected!==null&&selected!==inCart)return
+   if(last!==aisle(name)){
+    last=aisle(name)
+    html+='<h3 class="aisle">'+aisles[last]+'</h3>'
+   }
+   const need=qty(q,unit)
+   html+=`<div class="item purchase ${compact?'pick':''}" data-index="${i}">
+    <label><input type="checkbox" ${inCart?'checked':''}>${foodThumb(name)}<b>${esc(name)}</b>${compact?'<span>'+qty(amount??suggested(q,unit),unit)+'</span>':''}</label>
+    ${compact?'':`<div><small>Quantité nécessaire</small><br><b>${need}</b></div>
+    <label><small>Quantité achetée</small><br><input type="number" step="any" min="0" inputmode="decimal" aria-label="Quantité achetée de ${esc(name)} en ${unit}" value="${amount===null?'':amount??suggested(q,unit)}"> ${unit==='pièce'?'pièce(s)':unit}</label>`}
+   </div>`
+  })
+  return html
+ }
+ const progress=`<div class="trip"><div class="line"><b>${left?left+' à prendre':'Tout est dans le caddie'}</b><span>${cart.length} / ${items.length}</span></div><progress aria-label="Produits dans le caddie" max="${items.length}" value="${cart.length}"></progress></div>`
+ const pending=paid.length?`<div class="panel"><details><summary>Achats à ranger (${paid.length})</summary>${paid.map(([name,q])=>`<div class="line item">${esc(name)} <b>${qty(q,u.get(name))}</b></div>`).join('')}</details>${btn('Ranger dans les placards','buy','primary')}</div>`:''
+ main.innerHTML=`<h1>${store?'En magasin':review?'À la caisse':'Mes courses'}</h1>
+ <div class="row trip-actions">${store||review?btn('← Ma liste','trip:list'):items.length?btn('Mode courses','trip:store','primary'):''}
+ ${review?btn('Reprendre les courses','trip:store'):left?btn('Partager','share')+btn('Copier','copy'):''}</div>
+ ${!store&&!review?pending:''}
+ ${!items.length?'<p>Rien à acheter pour les repas prévus.</p>':store?progress+
+ (left?'<div class="panel">'+rows(false,true)+'</div>':'')+
+ (cart.length?'<div class="panel"><h2>Dans le caddie ('+cart.length+')</h2>'+rows(true,true)+'</div>':''):
+ (review?'<p>Vérifie les quantités achetées. Tu pourras les ranger en rentrant.</p>':'<p>Stocks et achats validés déduits. Partage uniquement ce qu’il reste à prendre.</p>')+
+ '<div class="panel">'+rows(review?true:null,false)+'</div>'}
+ <div class="row checkout">${review?btn('Valider les achats','pay','primary'):items.length?btn('Vérifier le caddie','trip:review','primary'):btn('Voir le planning','tab:1')}</div>`
+ main.querySelectorAll('[data-index]').forEach(row=>{
+  const [name,q]=items[row.dataset.index]
+  const [box,input]=row.querySelectorAll('input')
+  const update=()=>{
+   const amount=input?input.valueAsNumber:suggested(q,u.get(name))
+   state.checked={...state.checked,[name]:box.checked?{need:q,amount:amount>0?amount:null}:0}
+   persist()
+  }
+  if(input)input.oninput=()=>{box.checked=true;update()}
+  box.onchange=()=>{
+   if(input&&!box.checked)input.value=suggested(q,u.get(name))
+   update()
+   if(store||review)render()
+  }
+ })
+}
 function render(){
  $('nav').innerHTML=navigation()
- const items=basket().sort(([a],[b])=>aisle(a)-aisle(b)||a.localeCompare(b,'fr')),u=units()
+ const items=basket().sort(byAisle),u=units()
  if(tab===0){
   main.innerHTML=`<div class="hero"><div><div class="eyebrow">Mon carnet végétal · ${recipes().length} recettes</div><h1>On mange quoi ?</h1><p>${state.plan.filter(p=>!p.done).length} repas à préparer · ${items.length} produits à acheter</p>${btn('Voir ma semaine →','tab:1','primary')}</div>${photo(catalogue[0])}</div>${exploreBar()}<div class="grid"></div>`
   cards()
@@ -337,28 +418,7 @@ function render(){
    return p?mealRow(p,k):''
   }).join('')}</div>`).join('')
  }else if(tab===2){
-  main.innerHTML=`<h1>Mes courses</h1>
-   <p>Les stocks sont déduits. Les achats à la pièce sont arrondis au-dessus. Ajuste la quantité achetée si besoin.</p>
-   <div class="panel">${items.map(([name,q],i)=>{
-    const amount=purchase(name,q),unit=u.get(name)
-    return `${!i||aisle(items[i-1][0])!==aisle(name)?'<h3 class="aisle">'+aisles[aisle(name)]+'</h3>':''}<div class="item purchase" data-index="${i}">
-     <label><input type="checkbox" ${amount!==undefined?'checked':''}>${foodThumb(name)}<b>${esc(name)}</b></label>
-     <div><small>Quantité nécessaire</small><br><b>${qty(q,unit)}</b></div>
-     <label><small>Quantité achetée</small><br><input type="number" step="any" min="0" inputmode="decimal" aria-label="Quantité achetée de ${esc(name)} en ${unit}" value="${amount===null?'':amount??suggested(q,unit)}"> ${unit==='pièce'?'pièce(s)':unit}</label>
-    </div>`
-   }).join('')||'Rien à acheter pour les repas prévus.'}</div>
-   <div class="row checkout">${items.length?btn('Ranger les achats cochés','buy','primary'):''}${btn('Voir le planning','tab:1')}</div>`
-  main.querySelectorAll('[data-index]').forEach(row=>{
-   const [name,q]=items[row.dataset.index]
-   const [box,input]=row.querySelectorAll('input')
-   const update=()=>{
-    const amount=input.valueAsNumber
-    state.checked={...state.checked,[name]:box.checked?{need:q,amount:amount>0?amount:null}:0}
-    persist()
-   }
-   input.oninput=()=>{box.checked=true;update()}
-   box.onchange=()=>{if(!box.checked)input.value=suggested(q,u.get(name));update()}
-  })
+  shoppingPage(items,u)
  }else if(tab===4){
   school()
  }else{
@@ -498,14 +558,33 @@ document.addEventListener('click',e=>{
   }
   return save()
  }
+ case 'share':return sendList(false)
+ case 'copy':return sendList(true)
+ case 'trip':
+  if(v==='review'&&!basket().some(([n,q])=>purchase(n,q)!==undefined))return toast('Coche au moins un produit.')
+  shopping=v
+  render()
+  window.scrollTo(0,0)
+  return
  case 'buy':{
+  const paid=Object.entries(state.paid||{})
+  if(!paid.length)return
+  for(const [name,q] of paid)state.stock={...state.stock,[name]:stock(name)+q}
+  state.paid={}
+  return save('Achats ajoutés aux placards')
+ }
+ case 'pay':{
   const bought=basket().map(([name,q])=>[name,purchase(name,q)]).filter(([,amount])=>amount!==undefined)
   const invalid=bought.find(([,amount])=>!Number.isFinite(amount)||amount<=0)
   if(invalid)return toast('Saisis une quantité positive pour '+invalid[0]+'.')
   if(!bought.length)return toast('Coche au moins un produit.')
-  for(const [name,q] of bought)state.stock={...state.stock,[name]:stock(name)+q}
+  const paid=new Map(Object.entries(state.paid||{}))
+  for(const [name,q] of bought)paid.set(name,(paid.get(name)||0)+q)
+  state.paid=Object.fromEntries(paid)
   state.checked={}
-  return save('Achats ajoutés aux placards')
+  shopping='list'
+  window.scrollTo(0,0)
+  return save('Achats validés · À ranger en rentrant')
  }
  case 'cook':{
   if(!p||p.done)return

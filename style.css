@@ -321,3 +321,15 @@ dialog ol{padding-left:24px}
  .ingredient{gap:7px}
  :is(.product,.ingredient) .food-photo.thumb,.product .food-initial,.ingredient .food-initial{width:36px;height:36px;border-radius:10px}
 }
+
+.trip-actions{gap:7px;margin-bottom:14px}
+.trip-actions button{padding:10px 12px;min-height:46px}
+.trip{position:sticky;top:0;background:#f9f8f2;z-index:2;padding:10px 0}
+.trip progress{width:100%;display:block;height:10px;margin-top:8px;accent-color:#28734e}
+.purchase.pick{display:block;padding:0}
+.pick>label:first-child{min-height:64px;padding:8px 4px;gap:8px}
+.pick label b{flex:1;min-width:0}
+.pick label>span:last-child{font-variant-numeric:tabular-nums;font-weight:600;max-width:35%;text-align:right}
+.pick input[type=checkbox]{width:24px;height:24px}
+.panel details+button{margin-top:12px}
+#share-text{width:100%;font:inherit}

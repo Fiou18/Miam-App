@@ -105,12 +105,15 @@ function space(){
  ${session.owner?'<button id="invite">Inviter un proche</button><output id="code"></output><button id="revoke">Retirer les autres accès</button>':''}`)+
  '<button id="logout">Se déconnecter</button>'
  show('Mon espace',`<div class="space">${account}<p class="error" id="notice" role="alert"></p>
+ <hr><button id="replay">Revoir les tutoriels</button>
  <hr><h3>Mes données</h3><button id="backup">Exporter ma sauvegarde</button><button id="recover">Restaurer une sauvegarde</button>
  <p>Le fichier contient tes données de cuisine. Garde-le privé.</p>
  <hr><h3>Installer Miam</h3><p>${location.protocol!=='https:'?'Ouvre la version HTTPS pour l’installation.':matchMedia('(display-mode: standalone)').matches?'Application installée.':'Dans Chrome sur Android, ouvre ⋮ puis « Ajouter à l’écran d’accueil » et choisis « Installer ». Sur iPad ou iPhone, ouvre Miam dans Safari, touche Partager puis « En voir plus » si nécessaire et « Sur l’écran d’accueil ». Active « Ouvrir comme app web » si proposé, puis touche Ajouter.'}</p></div>`)
  $('#backup').onclick=backup
  $('#recover').onclick=()=>$('#restore').click()
  bindAccount()
+ $('#replay').onclick=()=>window.replayGuides?.()
+ window.miamGuide?.(5)
 }
 $('#space').onclick=badge.onclick=space
 
@@ -278,6 +281,7 @@ function bindAccount(){
   try{
    const result=await rpc('read')
    if(!result.unlinked)applyHome(result)
+   window.claimGuides?.()
   }catch(err){
    session=null
    remember()

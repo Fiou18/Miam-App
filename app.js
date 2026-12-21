@@ -442,7 +442,9 @@ function render(){
   }
   pantry(u)
  }
+ window.miamGuide?.(tab)
 }
+
 // La fiche du planning occupe une entrée de navigation temporaire.
 let mealOpen=false
 modal.onclose=()=>{

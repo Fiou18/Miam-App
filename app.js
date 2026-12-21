@@ -1,0 +1,393 @@
+const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog')
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+let key='miam-v1'
+let state=JSON.parse(localStorage.getItem(key))||{extra:[],stock:{},plan:[],checked:{},fav:[],n:2}
+const recipes=()=>catalogue.concat(state.extra)
+const get=id=>recipes().find(r=>r.id===id)
+const units=()=>new Map(recipes().flatMap(r=>r.ingredients.map(i=>[i.nom,i.unite])))
+const stock=n=>Object.hasOwn(state.stock,n)?state.stock[n]:0
+const qty=(q,u)=>Number(q.toFixed(3)).toLocaleString('fr-FR')+' '+u+(u==='pièce'&&q>1?'s':'')
+const days='Lundi Mardi Mercredi Jeudi Vendredi Samedi Dimanche'.split(' ')
+const tabs=['Recettes','Planning','Courses','Placards']
+let tab=0,search='',filter='',timer
+function toast(msg){
+ clearTimeout(timer)
+ $('[role=status]').textContent=msg
+ timer=setTimeout(()=>$('[role=status]').textContent='',4500)
+}
+function persist(){
+ localStorage.setItem(key,JSON.stringify(state))
+ window.miamChanged?.()
+}
+function save(msg){
+ try{persist()}
+ catch{msg='Stockage saturé. Modifications non enregistrées.'}
+ modal.close()
+ render()
+ if(msg)toast(msg)
+}
+function needs(plan,subtract=true){
+ const totals=new Map()
+ for(const {id,n} of plan){
+  const r=get(id)
+  for(const i of r.ingredients)totals.set(i.nom,(totals.get(i.nom)||0)+i.quantite*n/r.portions)
+ }
+ return [...totals].map(([name,q])=>[name,q-(subtract?stock(name):0)]).filter(([,q])=>q>1e-8)
+}
+// Les anciennes versions mémorisaient uniquement le besoin coché.
+function purchase(name,need){
+ const entry=state.checked[name]
+ if(entry===need)return need
+ return entry?.need===need?entry.amount:undefined
+}
+const basket=()=>needs(state.plan.filter(p=>!p.done))
+const btn=(label,action,style='')=>`<button class="${style}" data-action="${action}">${label}</button>`
+const options=(a,v)=>a.map((s,i)=>`<option value="${i}" ${i==v?'selected':''}>${esc(s)}</option>`).join('')
+const portions=n=>`<label>Portions <input id="n" type="number" min="1" max="30" value="${n}"></label>`
+// Deux planches de quatre colonnes sur cinq rangées, dans cet ordre fixe.
+const photos = new Map([
+  "curry",
+  "pasta",
+  "tofu",
+  "soupe",
+  "chili",
+  "salade",
+  "poelee",
+  "houmous",
+  "parmentier-de-lentilles-aux-champignons",
+  "galettes-de-sarrasin-a-la-fondue-de-poireaux",
+  "penne-cremeuses-au-citron-et-aux-haricots-blancs",
+  "dahl-de-lentilles-corail-et-patate-douce",
+  "nouilles-satay-au-tofu-et-au-brocoli",
+  "tacos-de-haricots-rouges-au-mais-grille",
+  "couscous-express-aux-pois-chiches-et-raisins",
+  "risotto-aux-champignons-et-petits-pois",
+  "burgers-de-haricots-rouges-et-carottes-croquantes",
+  "gratin-de-chou-fleur-a-la-moutarde",
+  "blanquette-de-tofu-aux-legumes-fondants",
+  "patates-douces-farcies-au-tahini",
+  "penne-au-pesto-de-brocoli-et-noix",
+  "chakchouka-vegetale-au-tofu-emiette",
+  "riz-au-tofu-laque-a-lorange",
+  "minestrone-aux-haricots-blancs",
+  "gnocchis-croustillants-aux-champignons-et-epinards",
+  "boulgour-au-potimarron-roti-et-aux-lentilles",
+  "croques-aux-poireaux-et-a-la-creme-de-haricots",
+  "curry-thai-doux-de-legumes-et-tofu",
+  "poelee-de-pommes-de-terre-au-tofu-fume",
+  "bols-de-quinoa-a-la-betterave-et-aux-noix",
+  "pitas-aux-pois-chiches-facon-gyros",
+  "lasagnes-aux-epinards-et-au-tofu",
+  "mafe-de-patates-douces-aux-haricots-rouges",
+  "galettes-de-lentilles-au-cumin-et-sauce-citron",
+  "orzo-aux-tomates-et-aux-haricots-blancs",
+  "nouilles-au-chou-et-au-gingembre",
+  "polenta-cremeuse-et-ragout-de-champignons",
+  "poivrons-farcis-au-quinoa-et-aux-haricots-rouges"
+].map((id,i)=>[id,i]))
+function photo(r){
+ const i=photos.get(r.id) ?? 38
+ const sheet=1+Math.floor(i/20)
+ const x=(i%4)*100/3, y=Math.floor((i%20)/4)*25
+ return `<span aria-hidden="true" class="photo"><span style="background-image:url(images/plats-${sheet}.webp);background-position:${x}% ${y}%"></span></span>`
+}
+const icons=[
+ 'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
+ 'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15h2m4 0h2',
+ 'M2 4h3l3 12h11l3-9H6M10 20h.1m7.9 0h.1',
+ 'M4 3h16v18H4zM4 11h16M8 7v1m0 7v2'
+]
+function navigation(){
+ return tabs.map((s,i)=>`<button data-action="tab:${i}" ${tab===i?'class="active" aria-current="page"':''}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[i]}"/></svg>${s}</button>`).join('')
+}
+const aisles=['Fruits et légumes','Frais et surgelés','Boulangerie','Conserves et bocaux','Épicerie','Épices et sauces']
+function aisle(name){
+ const tests=[
+  /^(carottes|oignon|épina|poireau|champignon|pomme de terre|pommes de terre|citron|brocoli|poivron|avocat|chou|concombre|gingembre|potimarron|patate douce|gousse|betterave)/,
+  /tofu|surgelé|gnocchi|yaourt|crème de soja/,
+  /pain|tortilla|galette/,
+  /cuits?$|cuites$|tomates concassées|maïs en grains|lait de coco/,
+  /curry|sauce|moutarde|vinaigre|huile|cumin|paprika|ras el|herbes|bouillon|tahini/
+ ]
+ const i=tests.findIndex(re=>re.test(name))
+ return i===4?5:i<0?4:i
+}
+let currentDish,lock
+function releaseScreen(){
+ lock?.release().catch(()=>{})
+ lock=null
+}
+async function keepScreen(){
+ if(!window.isSecureContext||!navigator.wakeLock||lock)return
+ try{
+  const request=await navigator.wakeLock.request('screen')
+  if(!modal.open||!$('#stepper')){await request.release();return}
+  lock=request
+  request.onrelease=()=>{if(lock===request)lock=null}
+ }catch{/* Le téléphone peut refuser le maintien de l’écran. */}
+}
+function kitchen(index){
+ const {r,n,k}=currentDish
+ const total=r.etapes.length
+ const last=index===total-1
+ show(r.nom,`<div id="stepper">
+  <small>Étape ${index+1} sur ${total} · ${n} pers.</small>
+  <progress max="${total}" value="${index+1}"></progress>
+  <p>${esc(r.etapes[index])}</p>
+  <div class="line">${index?btn('Précédente','step:'+(index-1)):''}${last?btn('Terminer','overview','primary'):btn('Suivante →','step:'+(index+1),'primary')}</div>
+  <details><summary>Voir les ingrédients</summary>${ingredientList(r,n)}</details>
+  </div>`,'← Retour à la fiche','overview')
+ keepScreen()
+}
+function ingredientList(r,n){
+ return r.ingredients.map((i,j)=>`<label class="ingredient"><input type="checkbox" data-ingredient="${j}" ${currentDish.checked.has(j)?'checked':''}><span>${esc(i.nom)}</span><b>${qty(i.quantite*n/r.portions,i.unite)}</b></label>`).join('')
+}
+modal.onchange=e=>{
+ const j=e.target.dataset.ingredient
+ if(j!==undefined)currentDish.checked[e.target.checked?'add':'delete'](+j)
+}
+
+const suggested=(need,unit)=>unit==='pièce'?Math.ceil(+need.toFixed(8)):need
+const folded=value=>value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/['’]/g,' ')
+let pantryQuery=''
+function visibleProduct(name){
+ return (!state.onlyStock||stock(name)>0)&&folded(name).includes(folded(pantryQuery))
+}
+function pantry(u){
+ const list=[...u].filter(([name])=>visibleProduct(name)).sort(([a],[b])=>a.localeCompare(b,'fr'))
+ $('#inventory').innerHTML=list.map(([name,unit])=>`
+  <label class="item product"><span>${esc(name)}</span>
+   <input type="number" inputmode="decimal" min="0" step="any" value="${+stock(name).toFixed(6)}" data-name="${esc(name)}">
+   <small>${unit}</small></label>`).join('')||
+  (state.onlyStock?'Aucun résultat en stock. Décoche « En stock uniquement » pour ajouter un produit.':'Aucun ingrédient trouvé.')
+ main.querySelectorAll('[data-name]').forEach(el=>el.onchange=()=>{
+  if(!el.checkValidity()){el.value=stock(el.dataset.name);return}
+  state.stock={...state.stock,[el.dataset.name]:+el.value}
+  persist()
+  if(state.onlyStock&&!+el.value)pantry(u)
+ })
+}
+function mealRow(p,k){
+ const name=esc(get(p.id).nom)
+ return `<div class="item meal">
+  <button class="meal-title" data-action="meal:${k}"><small>${k%2?'Soir':'Midi'} · ${p.n} pers.${p.done?' · ✓ Cuisiné':''}</small><span>${name} ›</span></button>
+  <button class="more" data-action="more:${k}" aria-label="Options pour ${name}">•••</button></div>`
+}
+function cards(){
+ const list=recipes().map((r,i)=>{
+  const missing=needs([{id:r.id,n:state.n}]).length,fav=state.fav.includes(r.id)
+  if(!folded(r.nom).includes(folded(search))&&!r.ingredients.some(x=>folded(x.nom).includes(folded(search))))return ''
+  if(filter==1&&missing||filter==2&&!fav||filter==3&&missing>2)return ''
+  return `<article><button class="art" style="background:${['#e7daba','#f7c9b3','#cbdcc7','#f4dbb1'][i%4]}" data-action="view:${r.id}" aria-label="Voir ${esc(r.nom)}">${photo(r)}</button><section><div class="line"><small>${r.minutes} min · ${state.n} pers.</small><button class="bare" aria-label="Favori · ${esc(r.nom)}" aria-pressed="${fav}" data-action="fav:${r.id}">${fav?'♥':'♡'}<span> Favori</span></button></div><h3><button class="dish-name" data-action="view:${r.id}">${esc(r.nom)}</button></h3><div><span class="tag">${missing?missing+' à acheter':'En stock'}</span></div><div class="line">${btn('Voir la recette','view:'+r.id)}${btn('＋ Planifier','add:'+r.id,'primary')}</div></section></article>`
+ }).join('')
+ $('.grid').innerHTML=list||'<p>Aucune recette ne correspond. Essaie un autre filtre.</p>'
+}
+function render(){
+ $('nav').innerHTML=navigation()
+ const items=basket().sort(([a],[b])=>aisle(a)-aisle(b)||a.localeCompare(b,'fr')),u=units()
+ if(tab===0){
+  main.innerHTML=`<div class="hero"><div><div class="eyebrow">Mon carnet végétal · ${recipes().length} recettes</div><h1>On mange quoi ?</h1><p>${state.plan.filter(p=>!p.done).length} repas à préparer · ${items.length} produits à acheter</p>${btn('Voir ma semaine →','tab:1','primary')}</div>${photo(catalogue[0])}</div>${window.location?.protocol.startsWith('http')&&!state.packLoaded?btn('＋ Charger les 30 recettes du pack','pack','pack'):''}<div class="line filters"><input id="search" type="search" placeholder="Recette ou ingrédient…" value="${esc(search)}"><select id="filter">${options(['Toutes les recettes','Avec mes stocks','Mes favoris','2 achats maximum'],filter)}</select>${btn('Foyer · '+state.n+' pers.','family','family')}</div><div class="grid"></div>`
+  cards()
+  $('#search').oninput=e=>{search=e.target.value;cards()}
+  $('#filter').onchange=e=>{filter=e.target.value;cards()}
+
+ }else if(tab===1){
+  main.innerHTML=`<div class="line"><h1>Ma semaine</h1>${btn('Foyer · '+state.n+' pers.','family','family')}</div><p>Touche un plat pour voir la recette. Le menu ••• permet de le modifier ou de le marquer comme cuisiné.</p><div class="row">${btn('Compléter les dîners','auto','primary')}${btn('Voir les courses','tab:2')}${btn('Vider le planning','clear')}</div>`+days.map((day,d)=>`<div class="panel day"><div class="line"><h3>${day}</h3>${btn('＋ Repas','day:'+d)}</div>${[0,1].map(m=>{
+   const k=d*2+m,p=state.plan.find(x=>x.k===k)
+   return p?mealRow(p,k):''
+  }).join('')}</div>`).join('')
+ }else if(tab===2){
+  main.innerHTML=`<h1>Mes courses</h1>
+   <p>Les stocks sont déduits. Les achats à la pièce sont arrondis au-dessus. Ajuste la quantité achetée si besoin.</p>
+   <div class="panel">${items.map(([name,q],i)=>{
+    const amount=purchase(name,q),unit=u.get(name)
+    return `${!i||aisle(items[i-1][0])!==aisle(name)?'<h3 class="aisle">'+aisles[aisle(name)]+'</h3>':''}<div class="item purchase" data-index="${i}">
+     <label><input type="checkbox" ${amount!==undefined?'checked':''}> <b>${esc(name)}</b></label>
+     <div><small>Quantité nécessaire</small><br><b>${qty(q,unit)}</b></div>
+     <label><small>Quantité achetée</small><br><input type="number" step="any" min="0" inputmode="decimal" aria-label="Quantité achetée de ${esc(name)} en ${unit}" value="${amount===null?'':amount??suggested(q,unit)}"> ${unit==='pièce'?'pièce(s)':unit}</label>
+    </div>`
+   }).join('')||'Rien à acheter pour les repas prévus.'}</div>
+   <div class="row checkout">${items.length?btn('Ranger les achats cochés','buy','primary'):''}${btn('Voir le planning','tab:1')}</div>`
+  main.querySelectorAll('[data-index]').forEach(row=>{
+   const [name,q]=items[row.dataset.index]
+   const [box,input]=row.querySelectorAll('input')
+   const update=()=>{
+    const amount=input.valueAsNumber
+    state.checked={...state.checked,[name]:box.checked?{need:q,amount:amount>0?amount:null}:0}
+    persist()
+   }
+   input.oninput=()=>{box.checked=true;update()}
+   box.onchange=()=>{if(!box.checked)input.value=suggested(q,u.get(name));update()}
+  })
+ }else{
+  main.innerHTML=`<h1>Mes placards</h1>
+   <div class="pantry-tools"><input id="pantry-search" type="search" aria-label="Rechercher dans les placards" placeholder="Chercher un ingrédient…" value="${esc(pantryQuery)}">
+   <label><input id="stock-filter" type="checkbox" ${state.onlyStock?'checked':''}> En stock uniquement</label></div>
+   <div class="panel" id="inventory"></div>`
+  $('#pantry-search').oninput=e=>{pantryQuery=e.target.value;pantry(u)}
+  $('#stock-filter').onchange=e=>{
+   state.onlyStock=e.target.checked
+   persist()
+   pantry(u)
+  }
+  pantry(u)
+ }
+}
+// La fiche du planning occupe une entrée de navigation temporaire.
+let mealOpen=false
+modal.onclose=()=>{
+ releaseScreen()
+ if(!mealOpen)return
+ mealOpen=false
+ if(history.state?.miamMeal!=null)history.back()
+}
+window.onpopstate=()=>{
+ if(mealOpen){
+  mealOpen=false
+  modal.close()
+ }else if(history.state?.miamMeal!=null){
+  const k=history.state.miamMeal
+  const p=state.plan.find(x=>x.k===k)
+  if(p){
+   tab=1
+   render()
+   openRecipe(get(p.id),p.n,k)
+  }
+ }
+}
+function show(title,html,back='Fermer',action='close'){
+ modal.innerHTML=`<div class="dialog-nav">${btn(back,action)}</div><h2>${esc(title)}</h2>`+html
+ modal.showModal()
+ modal.scrollTop=0
+}
+function openRecipe(r,n,k,checked=new Set()){
+ releaseScreen()
+ currentDish={r,n,k,checked}
+ const planned=k!==null
+ if(planned){
+  mealOpen=true
+  if(history.state?.miamMeal!==k){
+   try{history.pushState({miamMeal:k},'')}catch{/* Navigation locale restreinte */}
+  }
+ }
+  show(r.nom,`${photo(r)}<p>${r.minutes} min · ${n} portions</p>${btn('Mode cuisine →','step:0','primary start')}<h3>Ingrédients</h3>${ingredientList(r,n)}<h3>Préparation</h3><ol>${r.etapes.map(s=>'<li>'+esc(s)+'</li>').join('')}</ol>${!planned?btn('Planifier ce plat','add:'+r.id,'primary'):btn('← Retour au planning','close','primary')}`,planned?'← Retour au planning':'← Retour aux recettes')
+}
+function familyForm(){
+ show('Taille du foyer',`<p>Ce réglage s’applique aux nouvelles recettes planifiées et aux dîners automatiques du foyer. Les repas déjà prévus gardent leurs portions.</p>
+ <form><p><label>Personnes <input required type="number" inputmode="numeric" min="1" max="30" value="${state.n}"></label></p>
+ <button class="primary">Enregistrer</button></form>`)
+ modal.querySelector('form').onsubmit=e=>{
+  e.preventDefault()
+  state.n=e.target.elements[0].valueAsNumber
+  save('Taille du foyer enregistrée')
+ }
+}
+function planForm(id,k=-1,edit=false){
+ const old=edit&&state.plan.find(p=>p.k===k)
+ const free=Array.from({length:14},(_,i)=>i).filter(i=>!state.plan.some(p=>p.k===i)||old&&i===k)
+ if(!free.length)return toast('Semaine complète. Modifie un repas du planning.')
+ const all=recipes()
+ show('Planifier un repas',`<form><p><select required>${options(all.map(r=>r.nom),all.findIndex(r=>r.id===id))}</select></p><p><select>${options(free.map(i=>days[i>>1]+(i%2?' soir':' midi')),free.indexOf(k))}</select></p><p>${portions(old?old.n:state.n)}</p><button class="primary">Enregistrer</button></form>`)
+ modal.querySelector('form').onsubmit=e=>{
+  e.preventDefault()
+  const [recipe,slot,n]=e.target.elements
+  state.plan=state.plan.filter(p=>p!==old)
+  state.plan.push({id:all[recipe.value].id,k:free[slot.value],n:+n.value})
+  save('Repas enregistré · Courses actualisées')
+ }
+}
+document.addEventListener('click',e=>{
+ const action=e.target.closest('[data-action]')?.dataset.action
+ if(!action)return
+ const [a,v]=action.split(':'),k=Number(v),p=state.plan.find(x=>x.k===k)
+ switch(a){
+ case 'family':return familyForm()
+ case 'more':return show(get(p.id).nom,`<div class="meal-options">
+  ${btn('Voir la recette','meal:'+k)}
+  ${p.done?'':btn('J’ai cuisiné','cook:'+k,'primary')+btn('Modifier','edit:'+k)}
+  ${btn('Retirer du planning','del:'+k,'bare')}</div>`)
+ case 'step':return kitchen(k)
+ case 'overview':return openRecipe(currentDish.r,currentDish.n,currentDish.k,currentDish.checked)
+ case 'pack':return loadPack()
+ case 'close':return modal.close()
+ case 'tab':tab=k;render();window.scrollTo(0,0);return
+ case 'fav':state.fav=state.fav.includes(v)?state.fav.filter(id=>id!==v):[...state.fav,v];return save()
+ case 'view':case 'meal':{
+  const r=get(a==='view'?v:p.id),n=a==='view'?state.n:p.n
+  openRecipe(r,n,a==='meal'?k:null)
+  return
+ }
+ case 'add':return planForm(v)
+ case 'day':return planForm(null,k*2+1)
+ case 'edit':return planForm(p.id,k,true)
+ case 'del':if(!confirm('Retirer ce repas du planning ?'))return;state.plan=state.plan.filter(x=>x!==p);return save()
+ case 'clear':if(confirm('Vider la semaine sans modifier les stocks ?')){state.plan=[];state.checked={};save()}return
+ case 'auto':{
+  let pool=recipes().filter(r=>!state.plan.some(p=>p.id===r.id))
+  for(let i=1;i<14;i+=2){
+   if(state.plan.some(p=>p.k===i))continue
+   if(!pool.length)pool=recipes()
+   const r=pool.splice(Math.floor(Math.random()*pool.length),1)[0]
+   state.plan.push({id:r.id,n:state.n,k:i})
+  }
+  return save()
+ }
+ case 'buy':{
+  const bought=basket().map(([name,q])=>[name,purchase(name,q)]).filter(([,amount])=>amount!==undefined)
+  const invalid=bought.find(([,amount])=>!Number.isFinite(amount)||amount<=0)
+  if(invalid)return toast('Saisis une quantité positive pour '+invalid[0]+'.')
+  if(!bought.length)return toast('Coche au moins un produit.')
+  for(const [name,q] of bought)state.stock={...state.stock,[name]:stock(name)+q}
+  state.checked={}
+  return save('Achats ajoutés aux placards')
+ }
+ case 'cook':{
+  if(!p||p.done)return
+  const missing=needs([p])
+  if(missing.length)return show('Stock incomplet','<p>Renseigne les achats ou corrige les placards avant de déduire ce repas.</p><ul>'+missing.map(([name,q])=>'<li>'+esc(name)+' · '+qty(q,units().get(name))+'</li>').join('')+'</ul>')
+  if(!confirm('Déduire les ingrédients de ce repas des placards ?'))return
+  for(const [name,q] of needs([p],false))state.stock[name]=Math.max(0,stock(name)-q)
+  p.done=true
+  return save('Repas cuisiné · Stocks actualisés')
+ }
+ }
+})
+$('#import').onclick=()=>$('#files').click()
+$('#files').onchange=async e=>{
+ const files=[...e.target.files]
+ e.target.value=''
+ return importFiles(files)
+}
+async function loadPack(){
+ const button=$('.pack')
+ button.disabled=true
+ try{
+  const response=await fetch('packs/Miam-30-recettes-vegan.zip')
+  if(!response.ok)throw Error()
+  await importFiles([new File([await response.blob()],'Miam.zip')],true)
+ }catch{toast('Pack indisponible. Vérifie le serveur sur le PC.')}
+ finally{button.disabled=false}
+}
+async function importFiles(files,bundled=false){
+ if(!files.length)return
+ const all=recipes(),names=units(),added=[]
+ let skipped=0,file
+ try{
+  for(file of files)for(const obj of await readPack(file)){
+   const r=validate(obj)
+   if(all.some(x=>x.id===r.id||x.nom.toLowerCase()===r.nom.toLowerCase())){skipped++;continue}
+   for(const {nom,unite} of r.ingredients){
+    if(names.has(nom)&&names.get(nom)!==unite)throw Error('Unité incompatible pour '+nom)
+    names.set(nom,unite)
+   }
+   added.push(r)
+   all.push(r)
+  }
+  const next={...state,packLoaded:bundled||state.packLoaded,extra:state.extra.concat(added)}
+  localStorage.setItem(key,JSON.stringify(next))
+  state=next
+  search='';filter='';tab=0
+  save(added.length+' ajout(s) · '+skipped+' doublon(s) ignoré(s)')
+ }catch(err){toast('Import annulé · '+file.name+' · '+err.message)}
+}
+render()

@@ -1,0 +1,284 @@
+'use strict'
+// Les sauvegardes et les données de l'autre appareil sont des entrées non fiables.
+function checkedHome(x){
+ const fail=()=>{throw Error('Sauvegarde incompatible avec Miam.')}
+ const integer=n=>Number.isInteger(n)&&n>=1&&n<=30
+ const amount=n=>Number.isFinite(n)&&n>=0
+ if(!x||!integer(x.n)||!Array.isArray(x.extra)||!Array.isArray(x.plan)||!Array.isArray(x.fav))fail()
+ const extra=x.extra.map(validate)
+ const list=catalogue.concat(extra),ids=new Set(list.map(r=>r.id))
+ if(ids.size!==list.length||!x.fav.every(v=>ids.has(v)))fail()
+ const names=new Map()
+ for(const r of list)for(const i of r.ingredients){
+  if(names.has(i.nom)&&names.get(i.nom)!==i.unite)fail()
+  names.set(i.nom,i.unite)
+ }
+ const plan=x.plan.map(({id,k,n,done})=>{
+  if(!ids.has(id)||!integer(n)||!Number.isInteger(k)||k<0||k>13)fail()
+  return {id,k,n,done:!!done}
+ })
+ if(new Set(plan.map(p=>p.k)).size!==plan.length)fail()
+ const stock=Object.fromEntries(Object.entries(x.stock).map(([name,q])=>{
+  if(!names.has(name)||!amount(q))fail()
+  return [name,q]
+ }))
+ const checked=Object.fromEntries(Object.entries(x.checked).map(([name,q])=>{
+  if(!names.has(name))fail()
+  if(amount(q))return [name,q]
+  if(!q||!amount(q.need)||!(q.amount===null||amount(q.amount)))fail()
+  return [name,{need:q.need,amount:q.amount}]
+ }))
+ return {extra,stock,checked,plan,n:x.n,fav:x.fav,onlyStock:!!x.onlyStock,packLoaded:!!x.packLoaded}
+}
+function backup(){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({miam:1,foyer:state})],{type:'application/json'}))
+ a.download='Miam-foyer-'+new Date().toISOString().slice(0,10)+'.json'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('#restore').onchange=async e=>{
+ const file=e.target.files[0]
+ e.target.value=''
+ if(!file)return
+ try{
+  if(file.size>5000000)throw Error()
+  const data=JSON.parse(await file.text())
+  if(data.miam!==1)throw Error()
+  const next=checkedHome(data.foyer)
+  if(!confirm('Remplacer les données actuelles par cette sauvegarde de '+next.n+' personnes et '+next.plan.length+' repas ?'))return
+  localStorage.setItem(key,JSON.stringify(next))
+  state=next
+  tab=0
+  save('Sauvegarde restaurée')
+ }catch{alert('Sauvegarde invalide ou espace insuffisant.')}
+}
+let promptInstall
+const install=$('#install')
+window.addEventListener('beforeinstallprompt',e=>{
+ e.preventDefault()
+ promptInstall=e
+ install.hidden=false
+})
+install.onclick=async()=>{
+ if(!promptInstall)return
+ await promptInstall.prompt()
+ install.hidden=true
+ promptInstall=null
+}
+window.addEventListener('appinstalled',()=>{install.hidden=true})
+if(location.protocol==='https:'&&'serviceWorker' in navigator){
+ navigator.serviceWorker.register('./sw.js').then(reg=>{
+  const update=()=>toast('Mise à jour prête. Ferme toutes les fenêtres Miam puis rouvre l’application.')
+  if(reg.waiting)update()
+  reg.onupdatefound=()=>{
+   const sw=reg.installing
+   sw.onstatechange=()=>{if(sw.state==='installed'&&navigator.serviceWorker.controller)update()}
+  }
+ }).catch(()=>toast('Mode hors connexion indisponible.'))
+}
+const cloud=location.protocol==='https:'&&/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(MIAM_API.url)&&MIAM_API.key.startsWith('sb_publishable_')
+const sessionKey='miam:session'
+let session=cloud?JSON.parse(localStorage.getItem(sessionKey)):null
+let busy=false,conflict=false,debounce
+const badge=$('#sync')
+function statusText(t){badge.hidden=false;badge.textContent=t}
+function remember(){
+ if(session)localStorage.setItem(sessionKey,JSON.stringify(session))
+ else localStorage.removeItem(sessionKey)
+}
+function space(){
+ const account=!cloud?'<p>Utilisation locale. Les données restent sur ce navigateur.</p>':
+ !session?`<p>Utilise Miam ici sans compte ou connecte-toi pour partager un foyer.</p>
+ <form id="auth" class="space">
+ <label>E-mail<input type="email" name="email" required autocomplete="username"></label>
+ <label>Mot de passe<input type="password" name="password" required autocomplete="current-password"></label>
+ <button class="primary">Connexion</button><button value="signup">Créer un compte</button></form>`:
+ `<p>${esc(session.email)}</p>`+(!session.home?
+ '<p>Crée un foyer avec les données de cet appareil ou rejoins un foyer existant. Ta copie locale restera séparée.</p><button id="create">Créer mon foyer</button><input id="ticket" aria-label="Code reçu" placeholder="Code reçu"><button id="join">Rejoindre</button>':
+ `<p>${esc(badge.textContent)}</p>
+ ${conflict?'<p>Deux modifications simultanées. Exporte ta copie avant de choisir la version à conserver.</p><button id="remote">Utiliser la version du foyer</button><button id="mine">Remplacer la version du foyer</button>':'<button id="refresh">Actualiser</button>'}
+ ${session.owner?'<button id="invite">Inviter un proche</button><output id="code"></output><button id="revoke">Retirer les autres accès</button>':''}`)+
+ '<button id="logout">Se déconnecter</button>'
+ show('Mon espace',`<div class="space">${account}<p class="error" id="notice" role="alert"></p>
+ <hr><h3>Mes données</h3><button id="backup">Exporter ma sauvegarde</button><button id="recover">Restaurer une sauvegarde</button>
+ <p>Le fichier contient tes données de cuisine. Garde-le privé.</p>
+ <hr><h3>Installer Miam</h3><p>${location.protocol!=='https:'?'Ouvre la version HTTPS pour l’installation.':matchMedia('(display-mode: standalone)').matches?'Application installée.':'Dans Chrome sur Android, ouvre ⋮ puis « Ajouter à l’écran d’accueil » et choisis « Installer ». Sur iPhone, utilise Partager puis « Sur l’écran d’accueil ».'}</p></div>`)
+ $('#backup').onclick=backup
+ $('#recover').onclick=()=>$('#restore').click()
+ bindAccount()
+}
+$('#space').onclick=badge.onclick=space
+
+async function api(path,body,access){
+ const headers={apikey:MIAM_API.key,'Content-Type':'application/json'}
+ if(access)headers.Authorization='Bearer '+access
+ const res=await fetch(MIAM_API.url+path,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(15000)})
+ if(!res.ok){
+  if(res.status===401)throw Error('Session expirée. Reconnecte-toi.')
+  if(res.status===429)throw Error('Trop de tentatives. Réessaie plus tard.')
+  throw Error('Demande refusée. Vérifie ton compte ou ton code d’invitation.')
+ }
+ return res.status===204?null:res.json()
+}
+function authenticate(auth){
+ session={...session,email:auth.user.email,access:auth.access_token,refresh:auth.refresh_token,until:auth.expires_at}
+ remember()
+}
+async function rpc(op,params={}){
+ if(!session)throw Error('Connexion requise.')
+ if(!session.until||session.until*1000<Date.now()+60000){
+  authenticate(await api('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh}))
+ }
+ return api('/rest/v1/rpc/miam_home',{op,...params},session.access)
+}
+function localOnly(){
+ if(session?.home)localStorage.removeItem('miam:home:'+session.home)
+ session=null
+ remember()
+ conflict=false
+ badge.hidden=true
+ location.reload()
+}
+function applyHome(result){
+ const next=checkedHome(result.payload)
+ key='miam:home:'+result.id
+ localStorage.setItem(key,JSON.stringify(next))
+ Object.assign(session,{home:result.id,owner:result.owner,version:result.revision,dirty:false})
+ remember()
+ state=next
+ conflict=false
+ statusText('Foyer synchronisé')
+ render()
+}
+let changes=0
+window.miamChanged=()=>{
+ if(!session?.home)return
+ changes++
+ session.dirty=true
+ remember()
+ statusText('Modifications en attente')
+ clearTimeout(debounce)
+ debounce=setTimeout(()=>syncHome(),800)
+}
+async function reconcile(choice){
+ const target=session.home
+ const generation=changes
+ const expected=session.version
+ if(choice){
+  const latest=await rpc('read')
+  if(latest.id!==target||generation!==changes)throw Error('Recharge le foyer.')
+  if(choice==='remote'){applyHome(latest);return}
+  session.version=latest.revision
+  session.dirty=true
+  conflict=false
+  remember()
+ }
+ if(session.dirty){
+  const saved=await rpc('write',{target,expected:session.version,data:state})
+  if(saved.conflict){
+   conflict=true
+   statusText('Versions différentes · Choisir')
+   return
+  }
+  session.version=saved.revision
+  session.dirty=generation!==changes
+  remember()
+ }else{
+  const fresh=await rpc('read',{target,expected})
+  if(fresh.unlinked||fresh.id!==target)return localOnly()
+  if(generation!==changes)return
+  if(fresh.payload){
+   if(!choice&&(modal.open||document.activeElement?.matches('input,select,textarea')))return
+   applyHome(fresh)
+  }
+ }
+ statusText(session.dirty?'Modifications en attente':'Foyer synchronisé')
+}
+async function syncHome(){
+ if(!session?.home||busy||conflict||document.hidden)return
+ busy=true
+ try{await reconcile()}
+ catch(err){statusText(navigator.onLine?'Synchronisation à vérifier':'Hors connexion')}
+ finally{busy=false}
+}
+function bindAccount(){
+ function handle(selector,fn,type='onclick'){
+  const el=$(selector)
+  if(!el)return
+  el[type]=async e=>{
+   e.preventDefault()
+   if(busy){$('#notice').textContent='Synchronisation en cours. Réessaie dans un instant.';return}
+   busy=true
+   try{await fn(e)}
+   catch(err){
+    const msg=err instanceof TypeError?'Connexion indisponible.':err.message
+    if($('#notice'))$('#notice').textContent=msg
+    else toast(msg)
+   }finally{busy=false}
+  }
+ }
+ handle('#auth',async e=>{
+  const form=new FormData(e.target)
+  const signup=e.submitter?.value==='signup'
+  const auth=await api(signup?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{email:form.get('email'),password:form.get('password')})
+  if(!auth.access_token){$('#notice').textContent='Vérifie ta messagerie puis connecte-toi.';return}
+  authenticate(auth)
+  const result=await rpc('read')
+  if(!result.unlinked)applyHome(result)
+  space()
+ },'onsubmit')
+ handle('#create',async()=>{
+  if(!confirm('Partager avec le futur foyer les recettes, favoris, portions, stocks, courses et planning de cet appareil ?'))return
+  applyHome(await rpc('create',{data:state}))
+  modal.close()
+ })
+ handle('#join',async()=>{
+  const ticket=$('#ticket').value.trim()
+  if(!ticket)throw Error('Saisis le code reçu.')
+  applyHome(await rpc('join',{ticket}))
+  modal.close()
+ })
+ handle('#invite',async()=>{
+  const result=await rpc('invite')
+  $('#code').textContent=result.ticket
+  $('#notice').textContent='Code privé à transmettre à un seul proche. Valable 15 minutes et une fois.'
+ })
+ handle('#revoke',async()=>{
+  if(!confirm('Retirer tous les autres membres du foyer ? Leurs copies déjà téléchargées peuvent subsister.'))return
+  await rpc('revoke')
+  space()
+  $('#notice').textContent='Autres accès retirés.'
+ })
+ handle('#refresh',async()=>{modal.close();await reconcile();space()})
+ for(const choice of ['remote','mine'])handle('#'+choice,async()=>{
+  if(!confirm('Écraser les changements de '+(choice==='mine'?'l’autre appareil':'cet appareil')+' ?'))return
+  await reconcile(choice)
+  space()
+ })
+ handle('#logout',async()=>{
+  if(session.dirty&&!confirm('Des modifications ne sont pas synchronisées. Les abandonner ?'))return
+  try{await api('/auth/v1/logout?scope=local',{},session.access)}finally{localOnly()}
+ })
+}
+if(session?.home){
+ const saved=localStorage.getItem('miam:home:'+session.home)
+ if(saved){
+  key='miam:home:'+session.home
+  state=checkedHome(JSON.parse(saved))
+  render()
+  statusText('Foyer · Vérification…')
+  syncHome()
+ }else{
+  session=null
+  remember()
+ }
+}
+if(cloud){
+ setInterval(syncHome,10000)
+ window.addEventListener('online',syncHome)
+ document.addEventListener('visibilitychange',syncHome)
+ window.addEventListener('storage',e=>{
+  if(e.key===sessionKey&&(!e.newValue||JSON.parse(e.newValue).home!==session?.home))location.reload()
+ })
+}

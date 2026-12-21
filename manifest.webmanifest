@@ -1,0 +1,11 @@
+{
+ "name":"Miam · Cuisine végétale","short_name":"Miam","lang":"fr",
+ "id":"./","start_url":"./","scope":"./","display":"standalone",
+ "background_color":"#f9f8f2","theme_color":"#184936",
+ "description":"Planifier les repas végétaux, faire les courses et suivre ses placards.",
+ "icons":[
+  {"src":"images/miam-192.png","sizes":"192x192","type":"image/png"},
+  {"src":"images/miam-512.png","sizes":"512x512","type":"image/png"},
+  {"src":"images/miam-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+ ]
+}

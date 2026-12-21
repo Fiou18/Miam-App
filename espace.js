@@ -46,7 +46,7 @@ $('#restore').onchange=async e=>{
   const data=JSON.parse(await file.text())
   if(data.miam!==1)throw Error()
   const next=checkedHome(data.foyer)
-  if(!confirm('Remplacer les données actuelles par cette sauvegarde de '+next.n+' personnes et '+next.plan.length+' repas ?'))return
+  if(!confirm((session?.home?'Cela modifiera le foyer partagé. ':'')+'Remplacer les données actuelles par cette sauvegarde de '+next.n+' personnes et '+next.plan.length+' repas ?'))return
   localStorage.setItem(key,JSON.stringify(next))
   state=next
   tab=0
@@ -89,11 +89,11 @@ function remember(){
 }
 function space(){
  const account=!cloud?'<p>Utilisation locale. Les données restent sur ce navigateur.</p>':
- !session?`<p>Utilise Miam ici sans compte ou connecte-toi pour partager un foyer.</p>
- <form id="auth" class="space">
+ !session?`<p>Tu peux utiliser Miam sans compte. Pour partager un foyer, connecte-toi avec ton compte Miam.</p>
+ <form id="auth" class="space" method="post">
  <label>E-mail<input type="email" name="email" required autocomplete="username"></label>
  <label>Mot de passe<input type="password" name="password" required autocomplete="current-password"></label>
- <button class="primary">Connexion</button><button value="signup">Créer un compte</button></form>`:
+ <button class="primary">Connexion</button></form>`:
  `<p>${esc(session.email)}</p>`+(!session.home?
  '<p>Crée un foyer avec les données de cet appareil ou rejoins un foyer existant. Ta copie locale restera séparée.</p><button id="create">Créer mon foyer</button><input id="ticket" aria-label="Code reçu" placeholder="Code reçu"><button id="join">Rejoindre</button>':
  `<p>${esc(badge.textContent)}</p>
@@ -115,6 +115,8 @@ async function api(path,body,access){
  if(access)headers.Authorization='Bearer '+access
  const res=await fetch(MIAM_API.url+path,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(15000)})
  if(!res.ok){
+  if(path.includes('grant_type=password')&&res.status===400)throw Error('E-mail ou mot de passe non reconnu. Utilise ton compte Miam.')
+  if(path.includes('grant_type=refresh_token')&&res.status===400)throw Error('Session expirée. Exporte ta sauvegarde et reconnecte-toi.')
   if(res.status===401)throw Error('Session expirée. Reconnecte-toi.')
   if(res.status===429)throw Error('Trop de tentatives. Réessaie plus tard.')
   throw Error('Demande refusée. Vérifie ton compte ou ton code d’invitation.')
@@ -189,7 +191,7 @@ async function reconcile(choice){
   if(fresh.unlinked||fresh.id!==target)return localOnly()
   if(generation!==changes)return
   if(fresh.payload){
-   if(!choice&&(modal.open||document.activeElement?.matches('input,select,textarea')))return
+   if(!choice&&(modal.open||document.activeElement?.matches('input,select,textarea'))){statusText('Mise à jour en attente');return}
    applyHome(fresh)
   }
  }
@@ -220,12 +222,17 @@ function bindAccount(){
  }
  handle('#auth',async e=>{
   const form=new FormData(e.target)
-  const signup=e.submitter?.value==='signup'
-  const auth=await api(signup?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{email:form.get('email'),password:form.get('password')})
-  if(!auth.access_token){$('#notice').textContent='Vérifie ta messagerie puis connecte-toi.';return}
+  const auth=await api('/auth/v1/token?grant_type=password',{email:form.get('email'),password:form.get('password')})
+  if(!auth.access_token)throw Error('Connexion impossible.')
   authenticate(auth)
-  const result=await rpc('read')
-  if(!result.unlinked)applyHome(result)
+  try{
+   const result=await rpc('read')
+   if(!result.unlinked)applyHome(result)
+  }catch(err){
+   session=null
+   remember()
+   throw err
+  }
   space()
  },'onsubmit')
  handle('#create',async()=>{
@@ -276,6 +283,7 @@ if(session?.home){
 }
 if(cloud){
  setInterval(syncHome,10000)
+ window.addEventListener('focus',syncHome)
  window.addEventListener('online',syncHome)
  document.addEventListener('visibilitychange',syncHome)
  window.addEventListener('storage',e=>{

@@ -380,3 +380,29 @@ div.ingredient{cursor:default;gap:4px;padding:3px 0}
 .ingredient-sheet .food-body{padding:0}
 .ingredient-sheet .food-photo{width:min(55%,196px)}
 @media(max-width:420px){div.ingredient b{max-width:32%}.ingredient-check{min-width:36px}}
+
+#favorites span{color:#bd4d2d}
+#favorites[aria-pressed=true]{background:#e2edda;border-color:#79967a}
+.fav-empty{grid-column:1/-1;text-align:center;padding:32px 16px}
+@media(min-width:851px) and (max-width:1170px){
+ .bar{gap:6px}
+ .tools button,nav button{padding-inline:7px}
+ nav{gap:2px}
+}
+@media(max-width:500px){
+ .tools{gap:4px}
+ .tools button,#import{padding-inline:7px;min-height:44px}
+}
+@media(max-width:390px){
+ #import span{display:none}
+ .bar strong{font-size:29px}
+ .tools button,#import{padding-inline:5px}
+}
+@media(max-width:345px){
+ #favorites span{display:none}
+ .tools button,#import{padding-inline:4px}
+}
+@media(min-width:851px) and (max-width:925px){
+ .bar strong{font-size:32px}
+ .tools button,nav button{font-size:14px;padding-inline:5px}
+}

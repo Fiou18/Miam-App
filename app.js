@@ -335,14 +335,19 @@ function matchRecipe(r,missing,fav){
  const text=folded([r.nom,r.collection,r.typePlat,r.guide?.inspiration,r.guide?.objectif,...r.ingredients.map(i=>i.nom)].join(' '))
  return folded(search).split(/\s+/).every(word=>text.includes(word))
 }
-function cards(){
+function cards(favorites=false){
  let count=0
- const list=seasonalRecipes(recipes()).map((r,i)=>{
+ const list=(favorites?state.fav.slice().reverse().map(get).filter(Boolean):seasonalRecipes(recipes())).map((r,i)=>{
   const missing=needs([{id:r.id,n:state.n}]).length,fav=state.fav.includes(r.id)
-  if(!matchRecipe(r,missing,fav))return ''
+  if(!favorites&&!matchRecipe(r,missing,fav))return ''
   count++
-  return `<article><button class="art" style="background:${['#e7daba','#f7c9b3','#cbdcc7','#f4dbb1'][i%4]}" data-action="view:${r.id}" aria-label="Voir ${esc(r.nom)}">${photo(r)}${r.guide?.objectif?'<span class="lesson">Pas à pas</span>':''}</button><section><div class="line"><small>${r.minutes} min · ${state.n} pers.</small><button class="bare" aria-label="Favori · ${esc(r.nom)}" aria-pressed="${fav}" data-action="fav:${r.id}">${fav?'♥':'♡'}<span> Favori</span></button></div><h3><button class="dish-name" data-action="view:${r.id}">${esc(r.nom)}</button></h3><div><span class="tag">${missing?missing+' à acheter':'En stock'}</span>${seasonalCaption(r)}</div><div class="line">${btn('Voir la recette','view:'+r.id)}${btn('＋ Planifier','add:'+r.id,'primary')}</div></section></article>`
+  return `<article><button class="art" style="background:${['#e7daba','#f7c9b3','#cbdcc7','#f4dbb1'][i%4]}" data-action="view:${r.id}" aria-label="Voir ${esc(r.nom)}">${photo(r)}${r.guide?.objectif?'<span class="lesson">Pas à pas</span>':''}</button><section><div class="line"><small>${r.minutes} min · ${state.n} pers.</small><button class="bare" aria-label="Favori · ${esc(r.nom)}" aria-pressed="${fav}" data-action="fav:${r.id}">${fav?'♥':'♡'}<span> Favori</span></button></div><h3><button class="dish-name" data-action="view:${r.id}">${esc(r.nom)}</button></h3><div><span class="tag">${missing?missing+' à acheter':'En stock'}</span>${favorites?'':seasonalCaption(r)}</div><div class="line">${btn('Voir la recette','view:'+r.id)}${btn('＋ Planifier','add:'+r.id,'primary')}</div></section></article>`
  }).join('')
+ if(favorites){
+  $('#fav-count').textContent=count?count+' recette'+(count>1?'s · Les derniers ajouts en premier':''):''
+  $('.grid').innerHTML=list||'<div class="panel fav-empty"><h2>Pas encore de favoris</h2><p>Touche le cœur ♡ sur une recette pour la retrouver ici.</p>'+btn('Explorer les recettes','tab:0','primary')+'</div>'
+  return
+ }
  const active=[maxMinutes&&maxMinutes+' min max',filter===1&&'En stock',filter===2&&'2 achats max',onlyFav&&'Favoris',guided&&'Pas à pas'].filter(Boolean)
  $('.filter-toggle').textContent=active.length?'Filtres ('+active.length+')':'Filtres'
  $('#result-count').textContent=[count+' recette'+(count>1?'s':''),collection?collections[collection][0]:'',season===1?'En '+monthNames[new Date().getMonth()]:season===7?'Du printemps à l’hiver':season?seasonChoices[season]:'',...active].filter(Boolean).join(' · ')
@@ -432,7 +437,12 @@ function shoppingPage(items,u){
 function render(){
  $('nav').innerHTML=navigation()
  const items=basket().sort(byAisle),u=units()
- if(tab===0){
+ const favorites=tab==='favorites'
+ $('#favorites').ariaPressed=String(favorites)
+ if(favorites){
+  main.innerHTML='<div class="eyebrow">Partagés avec le foyer</div><h1>Favoris</h1><p id="fav-count" aria-live="polite"></p><div class="grid"></div>'
+  cards(true)
+ }else if(tab===0){
   main.innerHTML=`<div class="hero"><div><div class="eyebrow">Mon carnet végétal · ${recipes().length} recettes</div><h1>On mange quoi ?</h1><p>${state.plan.filter(p=>!p.done).length} repas à préparer · ${items.length} produits à acheter</p>${btn('Voir ma semaine →','tab:1','primary')}</div>${photo(catalogue[0])}</div>${exploreBar()}<div class="grid"></div>`
   cards()
   $('#season').onchange=e=>{season=Number(e.target.value);cards()}
@@ -461,7 +471,7 @@ function render(){
   }
   pantry(u)
  }
- window.miamGuide?.(tab)
+ if(!favorites)window.miamGuide?.(tab)
 }
 
 // La fiche du planning occupe une entrée de navigation temporaire.
@@ -501,7 +511,7 @@ function openRecipe(r,n,k,checked=new Set()){
    try{history.pushState({miamMeal:k},'')}catch{/* Navigation locale restreinte */}
   }
  }
-  show(r.nom,`${photo(r)}<p>${r.minutes} min · ${n} portions</p>${introduction(r)}${btn('Mode cuisine →','step:0','primary start')}${seasonDetails(r)}${nutritionPanel([r])}<h3>Ingrédients</h3>${ingredientList(r,n)}<h3>Préparation</h3><ol>${r.etapes.map((s,i)=>'<li>'+esc(s)+tip(r,i)+'</li>').join('')}</ol>${r.guide?.variante?'<aside class="variation"><b>Variante</b><div>'+esc(r.guide.variante)+'</div></aside>':''}${!planned?btn('Planifier ce plat','add:'+r.id,'primary'):btn('← Retour au planning','close','primary')}`,planned?'← Retour au planning':tab===4?(learnPage===1?'← Retour à l’aliment':'← Retour à la leçon'):'← Retour aux recettes')
+  show(r.nom,`${photo(r)}<p>${r.minutes} min · ${n} portions</p>${introduction(r)}${btn('Mode cuisine →','step:0','primary start')}${seasonDetails(r)}${nutritionPanel([r])}<h3>Ingrédients</h3>${ingredientList(r,n)}<h3>Préparation</h3><ol>${r.etapes.map((s,i)=>'<li>'+esc(s)+tip(r,i)+'</li>').join('')}</ol>${r.guide?.variante?'<aside class="variation"><b>Variante</b><div>'+esc(r.guide.variante)+'</div></aside>':''}${!planned?btn('Planifier ce plat','add:'+r.id,'primary'):btn('← Retour au planning','close','primary')}`,planned?'← Retour au planning':tab===4?(learnPage===1?'← Retour à l’aliment':'← Retour à la leçon'):tab==='favorites'?'← Retour aux favoris':'← Retour aux recettes')
 }
 function familyForm(){
  show('Taille du foyer',`<p>Ce réglage s’applique aux nouvelles recettes planifiées et aux dîners automatiques du foyer. Les repas déjà prévus gardent leurs portions.</p>
@@ -565,7 +575,7 @@ document.addEventListener('click',e=>{
  case 'step':return kitchen(k)
  case 'overview':return openRecipe(currentDish.r,currentDish.n,currentDish.k,currentDish.checked)
  case 'close':return modal.close()
- case 'tab':tab=k;render();window.scrollTo(0,0);return
+ case 'favorites':case 'tab':tab=a==='favorites'?'favorites':k;render();window.scrollTo(0,0);return
  case 'fav':state.fav=state.fav.includes(v)?state.fav.filter(id=>id!==v):[...state.fav,v];return save()
  case 'view':case 'meal':{
   const r=get(a==='view'?v:p.id),n=a==='view'?state.n:p.n

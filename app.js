@@ -184,24 +184,68 @@ function mealRow(p,k){
   <button class="meal-title" data-action="meal:${k}"><small>${k%2?'Soir':'Midi'} · ${p.n} pers.${p.done?' · ✓ Cuisiné':''}</small><span>${name} ›</span></button>
   <button class="more" data-action="more:${k}" aria-label="Options pour ${name}">•••</button></div>`
 }
+const collections=[
+ ['Tout',()=>true],
+ ['Saveurs d’Asie',r=>['curry','tofu','poelee','dahl-de-lentilles-corail-et-patate-douce','nouilles-satay-au-tofu-et-au-brocoli','riz-au-tofu-laque-a-lorange','curry-thai-doux-de-legumes-et-tofu','nouilles-au-chou-et-au-gingembre'].includes(r.id)||/asie|japon|corée|inde$|thaïlande|chine|vietnam/.test((r.guide?.inspiration||'').toLowerCase())],
+ ['Autour du tofu',r=>r.ingredients.some(i=>i.nom.includes('tofu'))],
+ ['Classiques français',r=>/^(parmentier-|blanquette-|galettes-de-sarrasin-|gratin-|croques-|poelee-de-pommes-)/.test(r.id)],
+ ['À l’italienne',r=>r.id==='pasta'||/^(penne-|risotto-|minestrone-|gnocchis-|lasagnes-|orzo-|polenta-)/.test(r.id)],
+ ['À manger avec les doigts',r=>/^(burgers-|tacos-|croques-|pitas-)/.test(r.id)]
+]
+let collection=0,maxMinutes=0,onlyFav=false,guided=false
+function resetExplore(){
+ search='';filter='';collection=0;maxMinutes=0;onlyFav=false;guided=false
+}
+function exploreBar(){
+ const all=recipes()
+ return `<div class="collections" role="group" aria-label="Collections">${collections.map(([label,test],i)=>{
+  const cover=all.find(test)
+  if(!cover)return ''
+  return `<button data-action="collection:${i}" aria-pressed="${i===collection}">${i?photo(cover):''}${label}</button>`
+ }).join('')}</div>
+ <div class="line filters">
+  <input id="search" type="search" placeholder="Recette ou ingrédient…" value="${esc(search)}">
+  ${btn('Filtres','filters','filter-toggle')}
+  ${btn('Foyer · '+state.n+' pers.','family','family')}
+ </div><div class="line results"><small id="result-count" aria-live="polite"></small><button class="bare" id="reset-search" data-action="reset-search">Tout effacer</button></div>`
+}
+function showFilters(){
+ show('Filtrer les recettes',`<div class="space">
+ <label>Durée totale<select id="duration">${[0,15,20,30,45,60].map(t=>`<option value="${t}" ${maxMinutes===t?'selected':''}>${t?t+' min maximum':'Toutes les durées'}</option>`).join('')}</select></label>
+ <label>Courses<select id="stock-limit">${options(['Sans limite','Avec mes stocks','2 achats maximum'],filter||0)}</select></label>
+ <label class="tick"><input id="favourite" type="checkbox" ${onlyFav?'checked':''}> Mes favoris</label>
+ <label class="tick"><input id="guided" type="checkbox" ${guided?'checked':''}> Pas à pas</label>
+ ${btn('Afficher les recettes','apply-filters','primary')}${btn('Tout effacer','reset-search','bare')}</div>`)
+}
+function matchRecipe(r,missing,fav){
+ if(!collections[collection][1](r)||maxMinutes&&r.minutes>maxMinutes)return false
+ if(onlyFav&&!fav||guided&&!r.guide?.objectif)return false
+ if(filter===1&&missing||filter===2&&missing>2)return false
+ const text=folded([r.nom,r.guide?.inspiration,...r.ingredients.map(i=>i.nom)].join(' '))
+ return folded(search).split(/\s+/).every(word=>text.includes(word))
+}
 function cards(){
+ let count=0
  const list=recipes().map((r,i)=>{
   const missing=needs([{id:r.id,n:state.n}]).length,fav=state.fav.includes(r.id)
-  if(!folded(r.nom).includes(folded(search))&&!r.ingredients.some(x=>folded(x.nom).includes(folded(search))))return ''
-  if(filter==4&&!r.guide?.objectif)return ''
-  if(filter==1&&missing||filter==2&&!fav||filter==3&&missing>2)return ''
+  if(!matchRecipe(r,missing,fav))return ''
+  count++
   return `<article><button class="art" style="background:${['#e7daba','#f7c9b3','#cbdcc7','#f4dbb1'][i%4]}" data-action="view:${r.id}" aria-label="Voir ${esc(r.nom)}">${photo(r)}${r.guide?.objectif?'<span class="lesson">Pas à pas</span>':''}</button><section><div class="line"><small>${r.minutes} min · ${state.n} pers.</small><button class="bare" aria-label="Favori · ${esc(r.nom)}" aria-pressed="${fav}" data-action="fav:${r.id}">${fav?'♥':'♡'}<span> Favori</span></button></div><h3><button class="dish-name" data-action="view:${r.id}">${esc(r.nom)}</button></h3><div><span class="tag">${missing?missing+' à acheter':'En stock'}</span></div><div class="line">${btn('Voir la recette','view:'+r.id)}${btn('＋ Planifier','add:'+r.id,'primary')}</div></section></article>`
  }).join('')
+ const active=[maxMinutes&&maxMinutes+' min max',filter===1&&'En stock',filter===2&&'2 achats max',onlyFav&&'Favoris',guided&&'Pas à pas'].filter(Boolean)
+ $('.filter-toggle').textContent=active.length?'Filtres ('+active.length+')':'Filtres'
+ $('#result-count').textContent=[count+' recette'+(count>1?'s':''),collection?collections[collection][0]:'',...active].filter(Boolean).join(' · ')
+ $('#reset-search').hidden=!(collection||search||active.length)
  $('.grid').innerHTML=list||'<p>Aucune recette ne correspond. Essaie un autre filtre.</p>'
 }
 function render(){
  $('nav').innerHTML=navigation()
  const items=basket().sort(([a],[b])=>aisle(a)-aisle(b)||a.localeCompare(b,'fr')),u=units()
  if(tab===0){
-  main.innerHTML=`<div class="hero"><div><div class="eyebrow">Mon carnet végétal · ${recipes().length} recettes</div><h1>On mange quoi ?</h1><p>${state.plan.filter(p=>!p.done).length} repas à préparer · ${items.length} produits à acheter</p>${btn('Voir ma semaine →','tab:1','primary')}</div>${photo(catalogue[0])}</div>${window.location?.protocol.startsWith('http')&&!state.packLoaded?btn('＋ Charger les 30 recettes du pack','pack','pack'):''}<div class="line filters"><input id="search" type="search" placeholder="Recette ou ingrédient…" value="${esc(search)}"><select id="filter">${options(['Toutes les recettes','Avec mes stocks','Mes favoris','2 achats maximum','Pas à pas'],filter)}</select>${btn('Foyer · '+state.n+' pers.','family','family')}</div><div class="grid"></div>`
+  main.innerHTML=`<div class="hero"><div><div class="eyebrow">Mon carnet végétal · ${recipes().length} recettes</div><h1>On mange quoi ?</h1><p>${state.plan.filter(p=>!p.done).length} repas à préparer · ${items.length} produits à acheter</p>${btn('Voir ma semaine →','tab:1','primary')}</div>${photo(catalogue[0])}</div>${window.location?.protocol.startsWith('http')&&!state.packLoaded?btn('＋ Charger les 30 recettes du pack','pack','pack'):''}${exploreBar()}<div class="grid"></div>`
   cards()
   $('#search').oninput=e=>{search=e.target.value;cards()}
-  $('#filter').onchange=e=>{filter=e.target.value;cards()}
+  if(collection){const rail=$('.collections'),active=rail.querySelector('[aria-pressed=true]');if(active)rail.scrollLeft=active.offsetLeft-rail.offsetLeft-6}
 
  }else if(tab===1){
   main.innerHTML=`<div class="line"><h1>Ma semaine</h1>${btn('Foyer · '+state.n+' pers.','family','family')}</div><p>Touche un plat pour voir la recette. Le menu ••• permet de le modifier ou de le marquer comme cuisiné.</p><div class="row">${btn('Compléter les dîners','auto','primary')}${btn('Voir les courses','tab:2')}${btn('Vider le planning','clear')}</div>`+days.map((day,d)=>`<div class="panel day"><div class="line"><h3>${day}</h3>${btn('＋ Repas','day:'+d)}</div>${[0,1].map(m=>{
@@ -313,6 +357,18 @@ document.addEventListener('click',e=>{
  if(!action)return
  const [a,v]=action.split(':'),k=Number(v),p=state.plan.find(x=>x.k===k)
  switch(a){
+ case 'collection':
+  collection=k
+  main.querySelectorAll('.collections button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.action===action))
+  cards();return
+ case 'filters':return showFilters()
+ case 'apply-filters':
+  maxMinutes=+$('#duration').value
+  filter=+$('#stock-limit').value
+  onlyFav=$('#favourite').checked
+  guided=$('#guided').checked
+  modal.close();cards();return
+ case 'reset-search':resetExplore();modal.close();render();return
  case 'family':return familyForm()
  case 'more':return show(get(p.id).nom,`<div class="meal-options">
   ${btn('Voir la recette','meal:'+k)}
@@ -398,7 +454,7 @@ async function importFiles(files,bundled=false){
   const next={...state,packLoaded:bundled||state.packLoaded,extra:state.extra.concat(added)}
   localStorage.setItem(key,JSON.stringify(next))
   state=next
-  search='';filter='';tab=0
+  resetExplore();tab=0
   save(added.length+' ajout(s) · '+skipped+' doublon(s) ignoré(s)')
  }catch(err){toast('Import annulé · '+file.name+' · '+err.message)}
 }

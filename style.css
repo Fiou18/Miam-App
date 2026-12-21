@@ -181,3 +181,19 @@ nav svg{display:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linec
 .tip div{padding:0 0 14px}
 .variation{padding:14px;background:#f8dfbf}
 dialog ol{padding-left:24px}
+
+.collections{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:thin}
+.collections button{display:flex;align-items:center;gap:8px;flex-shrink:0;border-radius:26px;padding:5px 14px;min-height:44px;font-size:14px}
+.collections button:has(.photo){padding-left:5px}
+.collections [aria-pressed=true]{color:white;background:#214e3c}
+.collections .photo{width:34px;height:34px;border-radius:50%}
+.collections .photo>span{width:64px;margin-left:-15px}
+.space select{display:block;width:100%;margin-top:5px}
+.space .tick{display:flex;align-items:center;gap:8px;min-height:44px}
+.space .tick input{width:22px}
+.filter-toggle{font-size:14px;padding:10px 14px}
+.results{min-height:44px;gap:4px}
+.results small{flex:1}
+.results button{padding:8px;color:#24523e;font-size:13px}
+.results+.grid{margin-top:4px}
+@media(min-width:851px){.filters input{flex:1}}

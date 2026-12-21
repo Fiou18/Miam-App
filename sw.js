@@ -1,6 +1,6 @@
 // Portée restreinte à Miam, y compris sur un domaine Pages partagé.
 const prefix='miam:'+self.registration.scope+':'
-const cacheId=prefix+'v3'
+const cacheId=prefix+'v4'
 const files=['./','index.html','manifest.webmanifest','style.css','app.js','import.js','catalogue.js','espace.js','config.js','images/miam-192.png','images/miam-512.png','images/plats-1.webp','images/plats-2.webp','packs/Miam-30-recettes-vegan.zip']
 const urls=files.map(f=>new URL(f,self.registration.scope).href)
 self.addEventListener('install',event=>event.waitUntil(

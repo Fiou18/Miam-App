@@ -80,7 +80,8 @@ function keeping(name){
 function foodBody(name,links=false){
  const note=foodNotes.get(name),ref=ciqual.get(name)
  const used=links?recipes().filter(r=>r.ingredients.some(x=>x.nom===name)):[]
- return `<div class="food-body">
+ return `<div class="food-body">${foodImage(name)}
+ ${freshMonths.has(name)?'<p class="food-months"><b>En saison</b><br>'+freshMonths.get(name).map(m=>monthNames[m-1]).join(' · ')+'</p>':''}
  ${note?`<p>${esc(note[0])}</p><b>En cuisine</b><p>${esc(note[1])}</p>
  <b>Conservation</b><p>${keeping(name)}</p><b>À associer avec</b><p>${esc(note[2])}</p><b>Alternative en cuisine</b><p>${esc(note[3])}. Alternative culinaire uniquement. Miam conserve les ingrédients de la recette pour les calculs et les courses.</p>`:''}
  ${ref?`<b>Pour 100 g de partie comestible</b><p>${esc(ref[1])} · n° ${ref[0]}</p>
@@ -96,7 +97,7 @@ function foodDirectory(){
  const names=[...new Set([...foodNotes.keys(),...ciqual.keys()])].filter(name=>folded(name).includes(query))
  const ordered=names.sort((a,b)=>Number(foodNotes.has(b))-Number(foodNotes.has(a))||a.localeCompare(b,'fr'))
  $('#food-count').textContent=ordered.length+' aliment'+(ordered.length===1?'':'s')
- $('#food-list').innerHTML=ordered.map(name=>'<details class="food-item"><summary>'+esc(name)+'<small>'+(foodNotes.has(name)?'Fiche pratique':'Table Ciqual')+'</small></summary></details>').join('')||'<p>Essaie « lentilles » ou « tofu ».</p>'
+ $('#food-list').innerHTML=ordered.map(name=>'<details class="food-item"><summary>'+foodImage(name,true)+'<span>'+esc(name)+'<small>'+(foodNotes.has(name)?'Fiche pratique':'Table Ciqual')+'</small></span></summary></details>').join('')||'<p>Essaie « lentilles » ou « tofu ».</p>'
  main.querySelectorAll('.food-item').forEach((el,i)=>{
   el.ontoggle=()=>{if(el.open&&!el.querySelector('.food-body'))el.insertAdjacentHTML('beforeend',foodBody(ordered[i],true))}
  })
@@ -107,7 +108,7 @@ function schoolMenu(){
 let learnPage=0
 function schoolReference(){
  main.innerHTML='<div class="school">'+schoolMenu()+(learnPage===1?
-  '<h1>Les aliments</h1><p>50 fiches pratiques et des références Ciqual. Les recettes illustrent comment utiliser chaque ingrédient.</p><input id="food-query" type="search" aria-label="Rechercher un aliment" placeholder="Tofu, avoine, quinoa…"><p id="food-count" aria-live="polite"></p><div id="food-list"></div>':
+  '<h1>Les aliments</h1><p>50 fiches pratiques et des références Ciqual. Illustrations générées à titre indicatif. Les recettes illustrent comment utiliser chaque ingrédient.</p><input id="food-query" type="search" aria-label="Rechercher un aliment" placeholder="Tofu, avoine, quinoa…"><p id="food-count" aria-live="polite"></p><div id="food-list"></div>':
   nutritionSchool())+'</div>'
  if(learnPage===1){
   $('#food-query').oninput=foodDirectory

@@ -217,9 +217,63 @@ const collections=[
  ...['Japon','Corée','Thaïlande','Inde','Chine','Liban et Moyen-Orient','Mexique','Afrique','Spécial tofu'].map(label=>[label,r=>r.collection===label]),
  ['À manger avec les doigts',r=>/^(burgers-|tacos-|croques-|pitas-)/.test(r.id)]
 ]
+// France métropolitaine, mois indicatifs d'après Manger Bouger.
+// Les aliments de conservation et les produits sans calendrier renseigné ne restreignent pas le choix.
+const freshMonths=new Map([
+ ['aubergine',[6,7,8,9]],['betterave cuite',[10,11,12,1,2,3,4]],
+ ['brocoli',[9,10,11]],['cerises dénoyautées',[6,7]],
+ ['chou blanc',[10,11,12,1,2,3]],['chou-fleur',[9,10,11,12,1,2,3]],
+ ['concombre',[5,6,7,8,9,10]],['courge butternut',[9,10,11,12,1]],
+ ['courgette',[5,6,7,8,9,10]],['épinards',[9,10,11,12,1,2,3,4,5]],
+ ['fruits rouges frais',[6,7,8]],['romaine',[4,5,6,7,8,9,10]],
+ ['pak choï',[10,11,12]],['poire',[8,9,10,11,12,1,2,3]],
+ ['poireaux',[9,10,11,12,1,2,3,4]],['poivron rouge',[6,7,8,9]],
+ ['pommes',[8,9,10,11,12,1,2,3,4]],['potimarron',[10,11,12]],
+ ['tomates',[6,7,8,9]],['tomates cerises',[6,7,8,9]]
+])
+const seasonNames=['Printemps','Été','Automne','Hiver']
+const seasonMonths=[[3,4,5],[6,7,8],[9,10,11],[12,1,2]]
+const monthNames=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre']
+const seasonChoices=['Saison','En ce moment',...seasonNames,'Toute l’année','Trier par saison']
+let season=0
+function seasonInfo(r){
+ const fresh=r.ingredients.map(i=>i.nom).filter(name=>freshMonths.has(name))
+ const months=monthNames.map((_,i)=>i+1).filter(m=>fresh.every(name=>freshMonths.get(name).includes(m)))
+ const scores=seasonMonths.map(group=>group.filter(m=>months.includes(m)).length)
+ const best=scores.indexOf(Math.max(...scores))
+ const rank=!fresh.length?4:!months.length?5:best
+ const label=rank===4?'Toute l’année':rank===5?'Saisons décalées':seasonNames.filter((_,i)=>scores[i]).join(' · ')
+ return {fresh,months,scores,rank,label}
+}
+function isInSeason(info,choice,month=new Date().getMonth()+1){
+ if(choice===1)return info.fresh.length>0&&info.months.includes(month)
+ if(choice===6)return !info.fresh.length
+ if(choice>=2&&choice<=5)return info.fresh.length>0&&info.scores[choice-2]>0
+ return true
+}
+function seasonalRecipes(all){
+ if(!season)return all
+ const items=all.map(r=>({r,info:seasonInfo(r)})).filter(({info})=>isInSeason(info,season))
+ if(season===7)items.sort((a,b)=>a.info.rank-b.info.rank)
+ if(season>=2&&season<=5)items.sort((a,b)=>b.info.scores[season-2]-a.info.scores[season-2])
+ return items.map(x=>x.r)
+}
+function seasonalCaption(r){
+ if(!season)return ''
+ const {fresh,rank,label}=seasonInfo(r)
+ if(season===6)return ''
+ const caption=season===7?(seasonNames[rank]||label):fresh.join(' · ')
+ return '<small class="season-tag">'+esc(caption)+'</small>'
+}
+function seasonDetails(r){
+ const {fresh,months,label}=seasonInfo(r)
+ return `<details class="season-details"><summary>${label}</summary>
+ <p>${fresh.length?esc(fresh.join(', '))+' · '+(months.length?months.map(m=>monthNames[m-1]).join(', '):'aucun mois commun'):'Aucun produit frais du calendrier ne limite cette recette.'}</p>
+ <small>Repères indicatifs en France métropolitaine, selon les fruits et légumes suivis. Les conserves, surgelés et ingrédients non répertoriés ne limitent pas les mois. <a target="_blank" rel="noopener noreferrer" href="https://www.mangerbouger.fr/manger-mieux/bien-manger-sans-se-ruiner/calendrier-de-saison">Calendrier Manger Bouger</a></small></details>`
+}
 let collection=0,maxMinutes=0,onlyFav=false,guided=false
 function resetExplore(){
- search='';filter='';collection=0;maxMinutes=0;onlyFav=false;guided=false
+ search='';filter='';season=0;collection=0;maxMinutes=0;onlyFav=false;guided=false
 }
 function exploreBar(){
  const all=recipes()
@@ -230,6 +284,7 @@ function exploreBar(){
  }).join('')}</div>
  <div class="line filters">
   <input id="search" type="search" placeholder="Recette ou ingrédient…" value="${esc(search)}">
+  <select id="season" aria-label="Filtrer ou trier par saison">${options(seasonChoices,season)}</select>
   ${btn('Filtres','filters','filter-toggle')}
   ${btn('Foyer · '+state.n+' pers.','family','family')}
  </div><div class="line results"><small id="result-count" aria-live="polite"></small><button class="bare" id="reset-search" data-action="reset-search">Tout effacer</button></div>`
@@ -251,16 +306,16 @@ function matchRecipe(r,missing,fav){
 }
 function cards(){
  let count=0
- const list=recipes().map((r,i)=>{
+ const list=seasonalRecipes(recipes()).map((r,i)=>{
   const missing=needs([{id:r.id,n:state.n}]).length,fav=state.fav.includes(r.id)
   if(!matchRecipe(r,missing,fav))return ''
   count++
-  return `<article><button class="art" style="background:${['#e7daba','#f7c9b3','#cbdcc7','#f4dbb1'][i%4]}" data-action="view:${r.id}" aria-label="Voir ${esc(r.nom)}">${photo(r)}${r.guide?.objectif?'<span class="lesson">Pas à pas</span>':''}</button><section><div class="line"><small>${r.minutes} min · ${state.n} pers.</small><button class="bare" aria-label="Favori · ${esc(r.nom)}" aria-pressed="${fav}" data-action="fav:${r.id}">${fav?'♥':'♡'}<span> Favori</span></button></div><h3><button class="dish-name" data-action="view:${r.id}">${esc(r.nom)}</button></h3><div><span class="tag">${missing?missing+' à acheter':'En stock'}</span></div><div class="line">${btn('Voir la recette','view:'+r.id)}${btn('＋ Planifier','add:'+r.id,'primary')}</div></section></article>`
+  return `<article><button class="art" style="background:${['#e7daba','#f7c9b3','#cbdcc7','#f4dbb1'][i%4]}" data-action="view:${r.id}" aria-label="Voir ${esc(r.nom)}">${photo(r)}${r.guide?.objectif?'<span class="lesson">Pas à pas</span>':''}</button><section><div class="line"><small>${r.minutes} min · ${state.n} pers.</small><button class="bare" aria-label="Favori · ${esc(r.nom)}" aria-pressed="${fav}" data-action="fav:${r.id}">${fav?'♥':'♡'}<span> Favori</span></button></div><h3><button class="dish-name" data-action="view:${r.id}">${esc(r.nom)}</button></h3><div><span class="tag">${missing?missing+' à acheter':'En stock'}</span>${seasonalCaption(r)}</div><div class="line">${btn('Voir la recette','view:'+r.id)}${btn('＋ Planifier','add:'+r.id,'primary')}</div></section></article>`
  }).join('')
  const active=[maxMinutes&&maxMinutes+' min max',filter===1&&'En stock',filter===2&&'2 achats max',onlyFav&&'Favoris',guided&&'Pas à pas'].filter(Boolean)
  $('.filter-toggle').textContent=active.length?'Filtres ('+active.length+')':'Filtres'
- $('#result-count').textContent=[count+' recette'+(count>1?'s':''),collection?collections[collection][0]:'',...active].filter(Boolean).join(' · ')
- $('#reset-search').hidden=!(collection||search||active.length)
+ $('#result-count').textContent=[count+' recette'+(count>1?'s':''),collection?collections[collection][0]:'',season===1?'En '+monthNames[new Date().getMonth()]:season===7?'Du printemps à l’hiver':season?seasonChoices[season]:'',...active].filter(Boolean).join(' · ')
+ $('#reset-search').hidden=!(collection||season||search||active.length)
  $('.grid').innerHTML=list||'<p>Aucune recette ne correspond. Essaie un autre filtre.</p>'
 }
 function render(){
@@ -269,6 +324,7 @@ function render(){
  if(tab===0){
   main.innerHTML=`<div class="hero"><div><div class="eyebrow">Mon carnet végétal · ${recipes().length} recettes</div><h1>On mange quoi ?</h1><p>${state.plan.filter(p=>!p.done).length} repas à préparer · ${items.length} produits à acheter</p>${btn('Voir ma semaine →','tab:1','primary')}</div>${photo(catalogue[0])}</div>${exploreBar()}<div class="grid"></div>`
   cards()
+  $('#season').onchange=e=>{season=Number(e.target.value);cards()}
   $('#search').oninput=e=>{search=e.target.value;cards()}
   if(collection){const rail=$('.collections'),active=rail.querySelector('[aria-pressed=true]');if(active)rail.scrollLeft=active.offsetLeft-rail.offsetLeft-6}
 
@@ -353,7 +409,7 @@ function openRecipe(r,n,k,checked=new Set()){
    try{history.pushState({miamMeal:k},'')}catch{/* Navigation locale restreinte */}
   }
  }
-  show(r.nom,`${photo(r)}<p>${r.minutes} min · ${n} portions</p>${introduction(r)}${btn('Mode cuisine →','step:0','primary start')}${nutritionPanel([r])}<h3>Ingrédients</h3>${ingredientList(r,n,true)}<h3>Préparation</h3><ol>${r.etapes.map((s,i)=>'<li>'+esc(s)+tip(r,i)+'</li>').join('')}</ol>${r.guide?.variante?'<aside class="variation"><b>Variante</b><div>'+esc(r.guide.variante)+'</div></aside>':''}${!planned?btn('Planifier ce plat','add:'+r.id,'primary'):btn('← Retour au planning','close','primary')}`,planned?'← Retour au planning':tab===4?(learnPage===1?'← Retour à l’aliment':'← Retour à la leçon'):'← Retour aux recettes')
+  show(r.nom,`${photo(r)}<p>${r.minutes} min · ${n} portions</p>${introduction(r)}${btn('Mode cuisine →','step:0','primary start')}${seasonDetails(r)}${nutritionPanel([r])}<h3>Ingrédients</h3>${ingredientList(r,n,true)}<h3>Préparation</h3><ol>${r.etapes.map((s,i)=>'<li>'+esc(s)+tip(r,i)+'</li>').join('')}</ol>${r.guide?.variante?'<aside class="variation"><b>Variante</b><div>'+esc(r.guide.variante)+'</div></aside>':''}${!planned?btn('Planifier ce plat','add:'+r.id,'primary'):btn('← Retour au planning','close','primary')}`,planned?'← Retour au planning':tab===4?(learnPage===1?'← Retour à l’aliment':'← Retour à la leçon'):'← Retour aux recettes')
 }
 function familyForm(){
  show('Taille du foyer',`<p>Ce réglage s’applique aux nouvelles recettes planifiées et aux dîners automatiques du foyer. Les repas déjà prévus gardent leurs portions.</p>

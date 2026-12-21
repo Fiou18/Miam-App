@@ -49,3 +49,23 @@ gingembre frais|Racine vive et citronnée. Choisis un morceau ferme.|Râpe fin p
 citron|Son jus apporte de l’acidité, son zeste donne du parfum.|Lave puis prélève la partie jaune avant de presser. Ajuste le jus en fin de cuisson.|Persil et lentilles|Citron vert
 avocat|Chair onctueuse. Un fruit mûr cède légèrement à la pression.|Écrase à la fourchette avec du citron en laissant quelques morceaux.|Coriandre et tomate|Purée de petits pois sur une tartine
 pommes de terre|Choisis une variété farineuse pour la purée, ferme pour une salade.|Après cuisson, égoutte puis dessèche brièvement sur feu doux avant d’écraser.|Muscade et poireaux|Patate douce`.split('\n').map(line=>{const [key,...notes]=line.split('|');return [key,notes]}))
+
+// Chaque ligne décrit une planche de 4 x 4 photos. Ordre indépendant de Ciqual.
+const foodImages=new Map([
+ ["amandes", "ananas", "aubergine", "avocat", "banane", "banane plantain", "basilic", "basilic thaï", "betterave cuite", "beurre de cacahuète", "biscuits secs végans", "boisson soja nature sans sucre", "bouillon de légumes végan préparé", "boulgour", "boulgour fin", "brocoli"],
+ ["cacahuètes grillées", "cacao non sucré", "canneberges fraîches", "cannelle", "cardamome moulue", "carottes", "cassonade", "cerises dénoyautées", "cerneaux de noix", "champignons de paris", "chapelure végane", "chocolat noir végan", "chou blanc", "chou-fleur", "châtaignes cuites", "ciboulette"],
+ ["citron", "citron vert", "concentré de tomate", "conchiglioni sans œufs", "concombre", "coriandre fraîche", "courge butternut", "courgette", "crème de soja", "cumin", "curcuma", "curry", "câpres", "cébette", "farine de blé", "farine de pois chiches"],
+ ["farine de riz gluant", "feuille de brick végane", "feuille de nori", "feuilles de lasagnes sans œufs", "flocons d’avoine", "fruits rouges frais", "fécule de maïs", "galette de sarrasin végane", "gingembre frais", "gnocchis végans à poêler", "gousse d’ail", "graines de courge", "graines de sésame", "haricots blancs cuits", "haricots rouges cuits", "haricots verts surgelés"],
+ ["harissa", "herbes de provence", "huile de coco désodorisée", "huile de sésame", "huile de tournesol", "huile d’olive", "jus de raisin rouge", "jus d’orange", "ketchup végan", "lait de coco", "lentilles corail", "lentilles cuites", "levure boulangère sèche", "levure chimique", "macaronis sans œufs", "mangue"],
+ ["margarine végétalienne", "maïs en grains égoutté", "menthe", "miso blanc", "moutarde de dijon", "muscade", "noisettes", "noix de cajou", "noix de coco râpée", "nouilles de blé sans œufs", "nouilles de riz", "oignon", "olives noires", "orzo sans œufs", "pain burger végan", "pain de campagne végan"],
+ ["pain pita végan", "pak choï", "papaye verte", "paprika fumé", "patate douce", "penne sans œufs", "persil plat", "petite tortilla végane", "petits pois surgelés", "piment frais", "pistaches", "pleurotes", "poire", "poireaux", "pois chiches cuits", "pois chiches secs"],
+ ["poivre blanc", "poivron rouge", "polenta instantanée", "pommes", "pommes de terre", "portobellos", "potimarron", "pousses de bambou en conserve", "pousses de haricot mungo", "pruneaux dénoyautés", "pâte brisée végane", "pâte de dattes", "pâte feuilletée végane", "quinoa", "raisins secs", "riz"],
+ ["riz gluant", "riz à risotto", "riz à sushi", "romaine", "sauce soja", "seitan nature", "sel", "semoule de couscous", "semoule fine de blé", "sirop d’érable", "sucre", "tahini", "thym", "tofu ferme", "tofu fumé", "tofu soyeux"],
+ ["tomates", "tomates cerises", "tomates concassées", "tranche de pain de mie végane", "vermicelles de riz", "vinaigre de cidre", "vinaigre de riz", "vinaigre noir chinois", "yaourt soja nature sans sucre", "échalote", "épinards", "tempeh", "protéines de soja texturées fines", "haricots noirs cuits", "levure maltée"]
+].flat().map((name,i)=>[name,i]))
+function foodImage(name,thumb=false){
+ const index=foodImages.get(name)
+ if(index===undefined)return ''
+ const sheet=Math.floor(index/16),x=index%4,y=Math.floor(index%16/4)
+ return `<span class="food-photo${thumb?' thumb':''}" ${thumb?'aria-hidden="true"':'role="img" aria-label="Illustration de '+esc(name)+'"'}><span style="background-image:url(images/aliments-${sheet}.webp);background-position:${x*100/3}% ${y*100/3}%"></span></span>`
+}

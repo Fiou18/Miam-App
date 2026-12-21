@@ -242,3 +242,35 @@ dialog ol{padding-left:24px}
  .course-body{padding:0 14px 8px}
  .course-body li{padding-right:0}
 }
+
+/* Aliments et nutrition */
+.learn-menu{display:grid;grid-template-columns:repeat(3,1fr);background:#e7ebdf;padding:4px;gap:3px;border-radius:17px;margin-bottom:18px}
+.learn-menu button{padding:9px 3px;border:none;background:transparent;font-size:14px}
+.learn-menu [aria-pressed=true]{background:#214e3c;color:white}
+#food-query{width:100%;margin-bottom:8px}
+.food-item,.nutrition{background:#fffefa;border:1px solid #d5dacd;border-radius:16px;margin:10px 0;overflow-wrap:anywhere}
+.food-item summary,.nutrition summary,.inline-food summary{padding:13px 15px;cursor:pointer;font-weight:650;color:#214e3c}
+.food-item>summary::first-letter{text-transform:uppercase}
+.food-item summary small,.nutrition summary small{display:block;font-weight:500;margin-left:19px}
+.nutrition{background:#edf3e6;padding:0 14px;margin:0 0 18px;font-size:15px}
+.nutrition>summary{margin:0 -14px}
+.nutrition details,.food-body details{border-top:1px solid #d5dacd}
+.nutrition details summary,.food-body details summary{padding:11px 0}
+.nutrition p,.food-body p{color:#40584c;margin:4px 0 12px}
+.nutrition .nut-warning{background:#f8dfbf;color:#553416;padding:10px 12px;border-radius:10px}
+.nutrition a,.food-body a,.food-sources a{color:#214e3c;display:inline-block;padding:6px 0}
+.nutrition h3,.food-body h3{margin-top:14px}
+.nutrition ul{padding-left:17px}
+.nut-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:6px;margin:10px 0}
+.nut-grid div{background:#fffefa;border:1px solid #e3e3da;border-radius:12px;padding:8px 10px}
+.nut-grid dt{font-size:13px;color:#51665a}
+.nut-grid dd{font-weight:650;margin:2px 0 0;font-variant-numeric:tabular-nums}
+.inline-food>summary{font-size:14px;padding:8px 0}
+.inline-food[open]{background:#f3f5eb;border-radius:12px}
+.inline-food[open]>summary{padding-left:12px}
+.food-body{padding:4px 14px 14px;font-size:15px}
+.food-body small{display:block}
+.food-link{width:100%;text-align:left;margin:3px 0}
+.food-sources{display:grid;gap:6px}
+@media(min-width:650px){.nut-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:500px){.nut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nut-grid dd{font-size:14px}.inline-food>summary{min-height:44px}}

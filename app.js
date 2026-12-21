@@ -170,8 +170,8 @@ function kitchen(index){
   </div>`,'← Retour à la fiche','overview')
  keepScreen()
 }
-function ingredientList(r,n){
- return r.ingredients.map((i,j)=>`<label class="ingredient"><input type="checkbox" data-ingredient="${j}" ${currentDish.checked.has(j)?'checked':''}><span>${esc(i.nom)}</span><b>${qty(i.quantite*n/r.portions,i.unite)}</b></label>`).join('')
+function ingredientList(r,n,info=false){
+ return r.ingredients.map((i,j)=>`<label class="ingredient"><input type="checkbox" data-ingredient="${j}" ${currentDish.checked.has(j)?'checked':''}><span>${esc(i.nom)}</span><b>${qty(i.quantite*n/r.portions,i.unite)}</b></label>${info&&(foodNotes.has(i.nom)||ciqual.has(i.nom))?'<details class="inline-food"><summary>Découvrir · '+esc(i.nom)+'</summary>'+foodBody(i.nom)+'</details>':''}`).join('')
 }
 modal.onchange=e=>{
  const j=e.target.dataset.ingredient
@@ -273,7 +273,7 @@ function render(){
   if(collection){const rail=$('.collections'),active=rail.querySelector('[aria-pressed=true]');if(active)rail.scrollLeft=active.offsetLeft-rail.offsetLeft-6}
 
  }else if(tab===1){
-  main.innerHTML=`<div class="line"><h1>Ma semaine</h1>${btn('Foyer · '+state.n+' pers.','family','family')}</div><p>Touche un plat pour voir la recette. Le menu ••• permet de le modifier ou de le marquer comme cuisiné.</p><div class="row">${btn('Compléter les dîners','auto','primary')}${btn('Voir les courses','tab:2')}${btn('Vider le planning','clear')}</div>`+days.map((day,d)=>`<div class="panel day"><div class="line"><h3>${day}</h3>${btn('＋ Repas','day:'+d)}</div>${[0,1].map(m=>{
+  main.innerHTML=`<div class="line"><h1>Ma semaine</h1>${btn('Foyer · '+state.n+' pers.','family','family')}</div><p>Touche un plat pour voir la recette. Le menu ••• permet de le modifier ou de le marquer comme cuisiné.</p><div class="row">${btn('Compléter les dîners','auto','primary')}${btn('Voir les courses','tab:2')}${btn('Vider le planning','clear')}</div>${nutritionPanel(state.plan.map(p=>get(p.id)).filter(Boolean),true)}`+days.map((day,d)=>`<div class="panel day"><div class="line"><h3>${day}</h3>${btn('＋ Repas','day:'+d)}</div>${[0,1].map(m=>{
    const k=d*2+m,p=state.plan.find(x=>x.k===k)
    return p?mealRow(p,k):''
   }).join('')}</div>`).join('')
@@ -353,7 +353,7 @@ function openRecipe(r,n,k,checked=new Set()){
    try{history.pushState({miamMeal:k},'')}catch{/* Navigation locale restreinte */}
   }
  }
-  show(r.nom,`${photo(r)}<p>${r.minutes} min · ${n} portions</p>${introduction(r)}${btn('Mode cuisine →','step:0','primary start')}<h3>Ingrédients</h3>${ingredientList(r,n)}<h3>Préparation</h3><ol>${r.etapes.map((s,i)=>'<li>'+esc(s)+tip(r,i)+'</li>').join('')}</ol>${r.guide?.variante?'<aside class="variation"><b>Variante</b><div>'+esc(r.guide.variante)+'</div></aside>':''}${!planned?btn('Planifier ce plat','add:'+r.id,'primary'):btn('← Retour au planning','close','primary')}`,planned?'← Retour au planning':tab===4?'← Retour à la leçon':'← Retour aux recettes')
+  show(r.nom,`${photo(r)}<p>${r.minutes} min · ${n} portions</p>${introduction(r)}${btn('Mode cuisine →','step:0','primary start')}${nutritionPanel([r])}<h3>Ingrédients</h3>${ingredientList(r,n,true)}<h3>Préparation</h3><ol>${r.etapes.map((s,i)=>'<li>'+esc(s)+tip(r,i)+'</li>').join('')}</ol>${r.guide?.variante?'<aside class="variation"><b>Variante</b><div>'+esc(r.guide.variante)+'</div></aside>':''}${!planned?btn('Planifier ce plat','add:'+r.id,'primary'):btn('← Retour au planning','close','primary')}`,planned?'← Retour au planning':tab===4?(learnPage===1?'← Retour à l’aliment':'← Retour à la leçon'):'← Retour aux recettes')
 }
 function familyForm(){
  show('Taille du foyer',`<p>Ce réglage s’applique aux nouvelles recettes planifiées et aux dîners automatiques du foyer. Les repas déjà prévus gardent leurs portions.</p>
@@ -384,6 +384,8 @@ document.addEventListener('click',e=>{
  if(!action)return
  const [a,v]=action.split(':'),k=Number(v),p=state.plan.find(x=>x.k===k)
  switch(a){
+ case 'learn':learnPage=k;school();return
+ case 'tempeh':learnPage=0;schoolQuery='tempeh';expandedLessons.add('tempeh');school();window.scrollTo(0,0);return
  case 'topic':
   schoolTopic=k
   main.querySelectorAll('#school-topics button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.action===action))

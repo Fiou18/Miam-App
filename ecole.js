@@ -568,7 +568,8 @@ function markPractice(id,done){
  catch{toast('Suivi disponible pour cette session seulement.')}
 }
 function school(){
- main.innerHTML=`<div class="school">
+ if(learnPage)return schoolReference()
+ main.innerHTML=`<div class="school">${schoolMenu()}
   <div class="hero"><div><div class="eyebrow">Apprendre · 5 thèmes</div><h1>L’école végétale</h1>
    <p>Choisis un geste, puis essaie-le dans une recette.</p>
    <progress id="school-progress" aria-label="Leçons pratiquées" value="${practiced.size}" max="${lessons.length}"></progress>

@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog')
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let key='miam-v1'
 let state=JSON.parse(localStorage.getItem(key))||{extra:[],stock:{},plan:[],checked:{},fav:[],n:2}
-const recipes=()=>catalogue.concat(state.extra)
+const recipes=()=>catalogue.concat(state.extra.map(withGuide))
 const get=id=>recipes().find(r=>r.id===id)
 const units=()=>new Map(recipes().flatMap(r=>r.ingredients.map(i=>[i.nom,i.unite])))
 const stock=n=>Object.hasOwn(state.stock,n)?state.stock[n]:0

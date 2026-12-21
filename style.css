@@ -67,8 +67,8 @@ nav svg{display:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linec
 .aisle:first-child{margin-top:0}
 .start{width:100%;margin-bottom:22px}
 .ingredient{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid #e6e5dc;cursor:pointer}
-.ingredient span{flex:1}
-.ingredient:has(:checked) span{text-decoration:line-through;color:#68756f}
+.ingredient-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.ingredient:has(:checked) .ingredient-name{text-decoration:line-through;color:#68756f}
 .ingredient+h3{margin-top:24px}
 #stepper progress{display:block;width:100%;accent-color:#214e3c;margin:12px 0 20px}
 #stepper p{color:inherit;font-size:clamp(21px,5vw,25px);line-height:1.5}
@@ -135,7 +135,7 @@ nav svg{display:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linec
  .bar{gap:4px}
 }
 
-.product{display:grid;grid-template-columns:minmax(0,1fr) 92px 40px;align-items:center;gap:10px}
+.product{display:grid;grid-template-columns:auto minmax(0,1fr) 92px 40px;align-items:center;gap:10px}
 .product span{overflow-wrap:anywhere}
 .product input[type=number]{width:100%;padding:10px}
 .pantry-tools{position:sticky;top:0;background:#f9f8f2;padding:10px 0;display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px}
@@ -307,3 +307,17 @@ dialog ol{padding-left:24px}
 }
 .season-tag::first-letter{text-transform:uppercase}
 .food-body .food-months{background:#edf3e6;color:#214e3c;padding:10px 12px;border-radius:12px;overflow:hidden}
+
+/* Un même repère visuel dans les listes et en cuisine. */
+.purchase>label:first-child{display:flex;align-items:center;gap:10px;cursor:pointer}
+.ingredient{padding:7px 0}
+.ingredient b{max-width:40%;overflow-wrap:anywhere;text-align:right}
+.ingredient input,.purchase input[type=checkbox]{flex-shrink:0;margin:0}
+:is(.product,.purchase,.ingredient) .food-photo.thumb,.food-initial{width:42px;height:42px;flex:none;margin:0;border-radius:12px}
+.food-initial{display:grid;place-items:center;background:#e2edda;color:#214e3c;font:bold 20px Georgia}
+@media(max-width:500px){
+ .product{grid-template-columns:auto minmax(0,1fr) 75px 36px;gap:7px;padding:9px 0}
+ .product input[type=number]{padding:7px}
+ .ingredient{gap:7px}
+ :is(.product,.ingredient) .food-photo.thumb,.product .food-initial,.ingredient .food-initial{width:36px;height:36px;border-radius:10px}
+}

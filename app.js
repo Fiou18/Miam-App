@@ -170,8 +170,11 @@ function kitchen(index){
   </div>`,'← Retour à la fiche','overview')
  keepScreen()
 }
+function foodThumb(name){
+ return foodImage(name,true)||'<span class="food-initial" aria-hidden="true">'+esc(Array.from(name)[0].toUpperCase())+'</span>'
+}
 function ingredientList(r,n,info=false){
- return r.ingredients.map((i,j)=>`<label class="ingredient"><input type="checkbox" data-ingredient="${j}" ${currentDish.checked.has(j)?'checked':''}><span>${esc(i.nom)}</span><b>${qty(i.quantite*n/r.portions,i.unite)}</b></label>${info&&(foodNotes.has(i.nom)||ciqual.has(i.nom))?'<details class="inline-food"><summary>Découvrir · '+esc(i.nom)+'</summary>'+foodBody(i.nom)+'</details>':''}`).join('')
+ return r.ingredients.map((i,j)=>`<label class="ingredient"><input type="checkbox" data-ingredient="${j}" ${currentDish.checked.has(j)?'checked':''}>${foodThumb(i.nom)}<span class="ingredient-name">${esc(i.nom)}</span><b>${qty(i.quantite*n/r.portions,i.unite)}</b></label>${info&&(foodNotes.has(i.nom)||ciqual.has(i.nom))?'<details class="inline-food"><summary>Découvrir · '+esc(i.nom)+'</summary>'+foodBody(i.nom)+'</details>':''}`).join('')
 }
 modal.onchange=e=>{
  const j=e.target.dataset.ingredient
@@ -187,7 +190,7 @@ function visibleProduct(name){
 function pantry(u){
  const list=[...u].filter(([name])=>visibleProduct(name)).sort(([a],[b])=>a.localeCompare(b,'fr'))
  $('#inventory').innerHTML=list.map(([name,unit])=>`
-  <label class="item product"><span>${esc(name)}</span>
+  <label class="item product">${foodThumb(name)}<span>${esc(name)}</span>
    <input type="number" inputmode="decimal" min="0" step="any" value="${+stock(name).toFixed(6)}" data-name="${esc(name)}">
    <small>${unit}</small></label>`).join('')||
   (state.onlyStock?'Aucun résultat en stock. Décoche « En stock uniquement » pour ajouter un produit.':'Aucun ingrédient trouvé.')
@@ -339,7 +342,7 @@ function render(){
    <div class="panel">${items.map(([name,q],i)=>{
     const amount=purchase(name,q),unit=u.get(name)
     return `${!i||aisle(items[i-1][0])!==aisle(name)?'<h3 class="aisle">'+aisles[aisle(name)]+'</h3>':''}<div class="item purchase" data-index="${i}">
-     <label><input type="checkbox" ${amount!==undefined?'checked':''}> <b>${esc(name)}</b></label>
+     <label><input type="checkbox" ${amount!==undefined?'checked':''}>${foodThumb(name)}<b>${esc(name)}</b></label>
      <div><small>Quantité nécessaire</small><br><b>${qty(q,unit)}</b></div>
      <label><small>Quantité achetée</small><br><input type="number" step="any" min="0" inputmode="decimal" aria-label="Quantité achetée de ${esc(name)} en ${unit}" value="${amount===null?'':amount??suggested(q,unit)}"> ${unit==='pièce'?'pièce(s)':unit}</label>
     </div>`

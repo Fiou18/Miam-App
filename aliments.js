@@ -61,8 +61,11 @@ const foodImages=new Map([
  ["pain pita végan", "pak choï", "papaye verte", "paprika fumé", "patate douce", "penne sans œufs", "persil plat", "petite tortilla végane", "petits pois surgelés", "piment frais", "pistaches", "pleurotes", "poire", "poireaux", "pois chiches cuits", "pois chiches secs"],
  ["poivre blanc", "poivron rouge", "polenta instantanée", "pommes", "pommes de terre", "portobellos", "potimarron", "pousses de bambou en conserve", "pousses de haricot mungo", "pruneaux dénoyautés", "pâte brisée végane", "pâte de dattes", "pâte feuilletée végane", "quinoa", "raisins secs", "riz"],
  ["riz gluant", "riz à risotto", "riz à sushi", "romaine", "sauce soja", "seitan nature", "sel", "semoule de couscous", "semoule fine de blé", "sirop d’érable", "sucre", "tahini", "thym", "tofu ferme", "tofu fumé", "tofu soyeux"],
- ["tomates", "tomates cerises", "tomates concassées", "tranche de pain de mie végane", "vermicelles de riz", "vinaigre de cidre", "vinaigre de riz", "vinaigre noir chinois", "yaourt soja nature sans sucre", "échalote", "épinards", "tempeh", "protéines de soja texturées fines", "haricots noirs cuits", "levure maltée"]
-].flat().map((name,i)=>[name,i]))
+ ["tomates", "tomates cerises", "tomates concassées", "tranche de pain de mie végane", "vermicelles de riz", "vinaigre de cidre", "vinaigre de riz", "vinaigre noir chinois", "yaourt soja nature sans sucre", "échalote", "épinards", "tempeh", "protéines de soja texturées fines", "haricots noirs cuits", "levure maltée",null],
+ ["agar-agar", "ail noir", "airelles séchées", "aquafaba de pois chiches", "berbéré", "bouchée feuilletée végane vide", "bâton de cannelle", "crème de coco", "doubanjiang végan", "eau de fleur d’oranger", "feuille de vigne en saumure", "feuille à gyoza végane", "feuille à wonton végane", "galanga", "galette de riz", "garam masala"],
+ ["gochugaru", "gochujang végan", "graines de moutarde noire", "haricots pinto cuits", "kimchi végan", "matcha", "mayonnaise végane", "mélasse de grenade", "piment séché", "poivre du sichuan", "prunes umeboshi", "pâte de curry rouge végane", "pâte de haricots rouges sucrée", "quatre-épices", "radis jaune mariné végan", "ras el-hanout"],
+ ["sel kala namak", "shiitakés", "sumac", "tamarin en pâte", "tige de citronnelle", "tteok coréens végans", "udon précuits végans", "vermicelles de patate douce", "wakamé séché", "zaatar", "épi de maïs précuit", "étoile de badiane"]
+].flat().map((name,i)=>[name,i]).filter(([name])=>name))
 function foodImage(name,thumb=false){
  const index=foodImages.get(name)
  if(index===undefined)return ''

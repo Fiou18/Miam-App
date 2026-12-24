@@ -6,8 +6,10 @@ Sur Android, ouvrir le lien dans Chrome et choisir **Installer Miam** ou **Ajout
 
 ## Première utilisation
 
-1. Choisir la taille du foyer dans **Recettes**.
-2. Charger les 30 recettes supplémentaires si souhaité.
+Au premier lancement, choisis **Faire la visite guidée** pour découvrir les rubriques au fil de ta navigation, ou **Explorer librement** pour désactiver les guides automatiques. Échap sur l’accueil lance l’exploration libre. Le choix reste sur ce navigateur. Dans **Mon espace**, tu peux relancer la visite guidée depuis les recettes ou revoir un seul tutoriel sans changer de mode.
+
+1. Choisir la taille du foyer dans **Planning**.
+2. Choisir des recettes dans le catalogue.
 3. Renseigner les placards et planifier les repas.
 4. Cocher les achats puis les ranger. Les quantités restantes seront déduites des prochaines courses.
 

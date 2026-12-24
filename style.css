@@ -418,3 +418,16 @@ div.ingredient{cursor:default;gap:4px;padding:3px 0}
 .comment-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin-top:4px}
 .dish-comment button{padding:10px 12px 10px 0;min-height:44px}
 .dish-comment button:last-child{color:#943e23}
+
+#welcome{width:min(450px,94vw);padding:0 24px 12px;max-height:90vh;max-height:90dvh;overscroll-behavior:contain}
+#welcome .welcome-head{background:#f8dfbf;margin:0 -24px;padding:24px}
+#welcome h2{font-size:clamp(25px,6vw,32px);letter-spacing:-.7px}
+#welcome h2 span{color:#dc5827}
+#welcome .welcome-head p{margin:0;color:#284639}
+#welcome ol{padding:0 0 0 24px;margin:18px 0}
+#welcome li{padding-left:4px;margin:8px 0}
+#welcome li::marker{font-weight:700;color:#9b421e}
+#welcome>p{font-size:14px;color:#465e51;margin-bottom:18px}
+#welcome button{width:100%;min-height:46px}
+#welcome .bare{text-decoration:underline;text-underline-offset:3px}
+@media(max-height:620px){#welcome .welcome-head{padding:14px 24px}#welcome ol{margin:10px 0}#welcome li{margin:4px 0}}

@@ -41,6 +41,60 @@
  const card=$('#tour-card'),ring=$('#tour-ring'),[skip,back,next]=card.querySelectorAll('button')
  const memory=new Set()
  let area,index,list,startY,scope,stamp
+ const preference='miam:welcome:v1'
+ const welcome=document.createElement('dialog')
+ welcome.id='welcome'
+ welcome.setAttribute('aria-labelledby','welcome-title')
+ welcome.setAttribute('aria-describedby','welcome-text')
+ welcome.innerHTML=`
+  <div class="welcome-head">
+   <h2 id="welcome-title">Bienvenue sur Miam<span>.</span></h2>
+   <p id="welcome-text">Choisis tes repas de la semaine. Miam vérifie ce que tu as déjà dans tes placards et prépare la liste de ce qu’il te manque.</p>
+  </div>
+  <ol>
+   <li>Explore plus de 100 recettes végétales.</li>
+   <li>Planifie les repas selon le nombre de personnes à table.</li>
+   <li>Valide tes achats pour mettre tes stocks à jour.</li>
+  </ol>
+  <p>Tu peux commencer sans compte. Avec un compte, tu peux aussi partager le planning et les courses avec ton foyer.</p>
+  <button class="primary" id="guided">Faire la visite guidée</button>
+  <button class="bare" id="free">Explorer librement</button>`
+ document.body.append(welcome)
+ const guideScope=()=>'miam:guide:'+encodeURIComponent(session?.email||'local')+':'
+ function saveMode(value){
+  try{localStorage.setItem(preference,value)}catch{}
+  return value
+ }
+ function initialMode(){
+  try{
+   const saved=localStorage.getItem(preference)
+   if(saved==='free'||saved==='guided')return saved
+   // Les anciens utilisateurs ont déjà commencé la découverte.
+   if(Object.keys(localStorage).some(k=>k.startsWith('miam:guide:')))return saveMode('guided')
+  }catch{}
+  return null
+ }
+ let mode=initialMode()
+ function choose(value){
+  mode=saveMode(value)
+  welcome.close()
+  if(mode==='guided')start(tab)
+ }
+ $('#guided').onclick=()=>choose('guided')
+ $('#free').onclick=()=>choose('free')
+ welcome.oncancel=e=>{e.preventDefault();choose('free')}
+ function restart(){
+  const prefix=guideScope()
+  for(const key of [...memory])if(key.startsWith(prefix))memory.delete(key)
+  try{
+   for(const key of Object.keys(localStorage))if(key.startsWith(prefix))localStorage.removeItem(key)
+  }catch{}
+  modal.close()
+  tab=0
+  render()
+  window.scrollTo(0,0)
+  choose('guided')
+ }
  function position(){
   if(!guide.open)return
   const root=area===5?modal:main
@@ -80,10 +134,11 @@
   try{localStorage.setItem(id,'1')}catch{}
  }
  function start(n,replay=false){
+  if(welcome.open||(!replay&&mode==='free'))return
   if(guide.open){position();return}
   if(modal.open!==(n===5))return
   const blank=n===2&&!basket().length
-  scope='miam:guide:'+encodeURIComponent(session?.email||'local')+':'
+  scope=guideScope()
   stamp=scope+(blank?'empty':n)
   if(!replay){
    if(memory.has(stamp)||memory.has(scope+n))return
@@ -117,6 +172,7 @@
    }
   }
  }
+ window.restartMiamTour=restart
  window.replayGuides=()=>{
   show('Revoir les tutoriels','<div class="space">'+titles.map((name,i)=>'<button data-guide="'+i+'">'+name+'</button>').join('')+'</div>','← Mon espace','return-space')
   modal.querySelector('[data-action="return-space"]').onclick=space
@@ -133,5 +189,6 @@
    start(n,true)
   })
  }
- window.miamGuide(tab)
+ if(mode===null)welcome.showModal()
+ else window.miamGuide(tab)
 })()

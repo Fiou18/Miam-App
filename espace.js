@@ -101,11 +101,14 @@ function remember(){
 }
 function space(){
  const account=!cloud?'<p>Utilisation locale. Les données restent sur ce navigateur.</p>':
- !session?`<p>Tu peux utiliser Miam sans compte. Pour partager un foyer, connecte-toi avec ton compte Miam.</p>
+ !session?`<p>Miam fonctionne aussi sans compte. Connecte-toi ou crée un compte pour synchroniser tes appareils ou partager un foyer.</p>
  <form id="auth" class="space" method="post">
  <label>E-mail<input type="email" name="email" required autocomplete="username"></label>
  <label>Mot de passe<input type="password" name="password" required autocomplete="current-password"></label>
- <button class="primary">Connexion</button></form>`:
+ <label hidden id="repeat" style="display:none">Confirme ton mot de passe<input type="password" name="repeat" autocomplete="new-password" disabled required></label>
+ <button class="primary" type="submit">Connexion</button>
+ <button type="button" id="switch-auth">Créer un compte</button>
+ <output id="auth-info" role="status"></output></form>`:
  `<p>${esc(session.email)}</p>`+(!session.home?
  '<p>Crée un foyer avec les données de cet appareil ou rejoins un foyer existant. Ta copie locale restera séparée.</p><button id="create">Créer mon foyer</button><input id="ticket" aria-label="Code reçu" placeholder="Code reçu"><button id="join">Rejoindre</button>':
  `<p>${esc(badge.textContent)}</p>
@@ -131,6 +134,15 @@ async function api(path,body,access){
  if(access)headers.Authorization='Bearer '+access
  const res=await fetch(MIAM_API.url+path,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(15000)})
  if(!res.ok){
+  if(path.startsWith('/auth/v1/')){
+   const {error_code:code}=await res.json().catch(()=>({}))
+   if(code==='email_not_confirmed')throw Error('Confirme ton adresse avec le lien reçu par e-mail avant de te connecter.')
+   if(code==='weak_password')throw Error('Choisis un mot de passe plus long et difficile à deviner.')
+   if(code==='signup_disabled')throw Error('Les inscriptions sont fermées pour le moment.')
+   if(code==='email_address_invalid')throw Error('Vérifie ton adresse e-mail.')
+   if(code==='email_address_not_authorized'||res.status>=500&&path.includes('/signup'))throw Error('Inscription indisponible pour le moment. Réessaie plus tard.')
+   if(code==='user_already_exists'||code==='email_exists')throw Error('Si tu as déjà un compte, utilise la connexion.')
+  }
   if(path.includes('grant_type=password')&&res.status===400)throw Error('E-mail ou mot de passe non reconnu. Utilise ton compte Miam.')
   if(path.includes('grant_type=refresh_token')&&res.status===400)throw Error('Session expirée. Exporte ta sauvegarde et reconnecte-toi.')
   if(res.status===401)throw Error('Session expirée. Reconnecte-toi.')
@@ -282,9 +294,39 @@ function bindAccount(){
    }finally{busy=false}
   }
  }
+ const authForm=$('#auth')
+ let signup=false
+ function switchMode(create){
+  signup=create
+  const {password,repeat}=authForm.elements
+  password.value=repeat.value=''
+  password.autocomplete=create?'new-password':'current-password'
+  password.minLength=create?10:0
+  repeat.disabled=!create
+  $('#repeat').hidden=!create
+  $('#repeat').style.display=create?'':'none'
+  authForm.querySelector('button[type=submit]').textContent=create?'Créer mon compte':'Connexion'
+  $('#switch-auth').textContent=create?'J’ai déjà un compte':'Créer un compte'
+  $('#auth-info').textContent=create?'Utilise au moins 10 caractères pour ton mot de passe.':''
+  $('#notice').textContent=''
+ }
+ if(authForm)$('#switch-auth').onclick=()=>{if(!busy)switchMode(!signup)}
  handle('#auth',async e=>{
   const form=new FormData(e.target)
-  const auth=await api('/auth/v1/token?grant_type=password',{email:form.get('email'),password:form.get('password')})
+  const email=form.get('email').trim(),password=form.get('password')
+  if(signup&&password!==form.get('repeat'))throw Error('Les mots de passe ne correspondent pas.')
+  $('#notice').textContent=''
+  const submit=authForm.querySelector('button[type=submit]')
+  submit.disabled=true
+  let auth
+  try{
+   auth=await api(signup?'/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+location.pathname):'/auth/v1/token?grant_type=password',{email,password})
+  }finally{submit.disabled=false}
+  if(signup&&!auth?.access_token){
+   switchMode(false)
+   $('#auth-info').textContent='Si ton adresse est nouvelle, ouvre le lien de confirmation reçu par e-mail, puis reviens ici pour te connecter. Pense aux indésirables. Si tu as déjà un compte, connecte-toi directement.'
+   return
+  }
   if(!auth.access_token)throw Error('Connexion impossible.')
   authenticate(auth)
   try{

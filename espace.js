@@ -108,6 +108,7 @@ function space(){
  <label hidden id="repeat" style="display:none">Confirme ton mot de passe<input type="password" name="repeat" autocomplete="new-password" disabled required></label>
  <button class="primary" type="submit">Connexion</button>
  <button type="button" id="switch-auth">Créer un compte</button>
+ <button type="button" id="forgot">Mot de passe oublié ?</button>
  <output id="auth-info" role="status"></output></form>`:
  `<p>${esc(session.email)}</p>`+(!session.home?
  '<p>Crée un foyer avec les données de cet appareil ou rejoins un foyer existant. Ta copie locale restera séparée.</p><button id="create">Créer mon foyer</button><input id="ticket" aria-label="Code reçu" placeholder="Code reçu"><button id="join">Rejoindre</button>':
@@ -132,7 +133,7 @@ $('#space').onclick=badge.onclick=space
 async function api(path,body,access){
  const headers={apikey:MIAM_API.key,'Content-Type':'application/json'}
  if(access)headers.Authorization='Bearer '+access
- const res=await fetch(MIAM_API.url+path,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(15000)})
+ const res=await fetch(MIAM_API.url+path,{method:path==='/auth/v1/user'?'PUT':'POST',headers,body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(15000)})
  if(!res.ok){
   if(path.startsWith('/auth/v1/')){
    const {error_code:code}=await res.json().catch(()=>({}))
@@ -143,6 +144,7 @@ async function api(path,body,access){
    if(code==='email_address_not_authorized'||res.status>=500&&path.includes('/signup'))throw Error('Inscription indisponible pour le moment. Réessaie plus tard.')
    if(code==='user_already_exists'||code==='email_exists')throw Error('Si tu as déjà un compte, utilise la connexion.')
   }
+  if(path==='/auth/v1/user')throw Error('Modification impossible. Essaie un mot de passe différent ou demande un nouveau lien.')
   if(path.includes('grant_type=password')&&res.status===400)throw Error('E-mail ou mot de passe non reconnu. Utilise ton compte Miam.')
   if(path.includes('grant_type=refresh_token')&&res.status===400)throw Error('Session expirée. Exporte ta sauvegarde et reconnecte-toi.')
   if(res.status===401)throw Error('Session expirée. Reconnecte-toi.')
@@ -298,6 +300,7 @@ function bindAccount(){
  let signup=false
  function switchMode(create){
   signup=create
+  $('#forgot').hidden=create
   const {password,repeat}=authForm.elements
   password.value=repeat.value=''
   password.autocomplete=create?'new-password':'current-password'
@@ -311,6 +314,14 @@ function bindAccount(){
   $('#notice').textContent=''
  }
  if(authForm)$('#switch-auth').onclick=()=>{if(!busy)switchMode(!signup)}
+ handle('#forgot',async()=>{
+  const {email}=authForm.elements
+  if(!email.reportValidity())return
+  $('#notice').textContent=''
+  $('#auth-info').textContent=''
+  await api('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:email.value.trim()})
+  if(authForm.isConnected)$('#auth-info').textContent='Si un compte existe, tu recevras un lien pour choisir un nouveau mot de passe. Pense aux indésirables.'
+ })
  handle('#auth',async e=>{
   const form=new FormData(e.target)
   const email=form.get('email').trim(),password=form.get('password')
@@ -396,4 +407,45 @@ if(cloud){
  window.addEventListener('storage',e=>{
   if(e.key===sessionKey&&(!e.newValue||JSON.parse(e.newValue).home!==session?.home))location.reload()
  })
+}
+
+// Les liens Supabase s’ouvrent parfois dans un navigateur distinct de la PWA.
+// Ne jamais remplacer la session ou le foyer déjà ouvert sur cet appareil.
+if(cloud&&location.hash){
+ const params=new URLSearchParams(location.hash.slice(1))
+ const token=params.get('access_token'),kind=params.get('type')
+ if(token||params.has('error')){
+  history.replaceState(null,'',location.pathname+location.search)
+  document.addEventListener('DOMContentLoaded',()=>{
+   if(params.has('error')||!token){
+    show('Lien indisponible','<p>Ce lien est invalide ou a expiré. Demande un nouveau lien depuis Mon espace.</p>')
+    return
+   }
+   if(kind==='signup'){
+    show('Adresse confirmée','<p>Tu peux maintenant ouvrir Miam et te connecter dans Mon espace.</p>')
+    return
+   }
+   if(kind!=='recovery')return
+   show('Nouveau mot de passe',`<form id="reset-password" class="space" method="post">
+    <label>Nouveau mot de passe (10 caractères minimum)<input type="password" name="password" minlength="10" autocomplete="new-password" required></label>
+    <label>Confirme ton mot de passe<input type="password" name="repeat" autocomplete="new-password" required></label>
+    <button class="primary">Enregistrer</button><output role="alert"></output></form>`)
+   const form=$('#reset-password'),button=form.querySelector('button'),notice=form.querySelector('output')
+   form.onsubmit=async e=>{
+    e.preventDefault()
+    if(button.disabled)return
+    const password=form.elements.password.value
+    if(password!==form.elements.repeat.value){notice.textContent='Les mots de passe ne correspondent pas.';return}
+    button.disabled=true
+    try{
+     await api('/auth/v1/user',{password},token)
+     form.reset()
+     if(form.isConnected)show('Mot de passe modifié','<p>Reconnecte-toi dans Mon espace avec ton nouveau mot de passe.</p>')
+    }catch(err){
+     notice.textContent=err instanceof TypeError?'Connexion indisponible.':err.message
+     button.disabled=false
+    }
+   }
+  },{once:true})
+ }
 }

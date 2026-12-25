@@ -109,7 +109,7 @@ function space(){
  <button class="primary" type="submit">Connexion</button>
  <button type="button" id="switch-auth">Créer un compte</button>
  <button type="button" id="forgot">Mot de passe oublié ?</button>
- <output id="auth-info" role="status"></output></form>`:
+ <p id="auth-info" aria-live="polite"></p></form>`:
  `<p>${esc(session.email)}</p>`+(!session.home?
  '<p>Crée un foyer avec les données de cet appareil ou rejoins un foyer existant. Ta copie locale restera séparée.</p><button id="create">Créer mon foyer</button><input id="ticket" aria-label="Code reçu" placeholder="Code reçu"><button id="join">Rejoindre</button>':
  `<p>${esc(badge.textContent)}</p>
@@ -297,6 +297,31 @@ function bindAccount(){
   }
  }
  const authForm=$('#auth')
+ // Le clavier mobile peut couvrir les notifications fixes en bas de page.
+ function checkInbox(email,recovery=false){
+  if(!authForm.isConnected||!modal.open)return
+  document.activeElement?.blur()
+  const title=recovery?'Mot de passe oublié':'Confirme ton adresse'
+  const instruction=recovery
+   ?'Si un compte existe à cette adresse, tu recevras un lien pour choisir un nouveau mot de passe.'
+   :'Si cette adresse est nouvelle, ouvre le lien de confirmation, puis reviens te connecter à Miam.'
+  show(title,`<div class="space">
+   <div id="mail-result" tabindex="-1" aria-live="polite" style="border-radius:16px;background:#e2edda;padding:18px">
+    <h3 style="margin:0 0 6px">Vérifie ta boîte mail</h3>
+    <p style="color:#203e34;overflow-wrap:anywhere"><b>${esc(email)}</b></p>
+    <p style="margin:12px 0;color:#203e34">${instruction}</p>
+    <p style="background:#fffef9;color:#203e34;border-radius:10px;padding:12px">Rien reçu ? <b>Vérifie aussi tes spams</b> (courrier indésirable).</p>
+   </div>
+   <button id="back-login" class="primary">Retour à la connexion</button>
+  </div>`)
+  $('#back-login').onclick=()=>{
+   space()
+   const login=$('#auth')
+   if(login)login.elements.email.value=email
+  }
+  $('#mail-result').focus({preventScroll:true})
+  modal.scrollTop=0
+ }
  let signup=false
  function switchMode(create){
   signup=create
@@ -317,16 +342,19 @@ function bindAccount(){
  handle('#forgot',async()=>{
   const {email}=authForm.elements
   if(!email.reportValidity())return
+  const address=email.value.trim()
+  document.activeElement?.blur()
   $('#notice').textContent=''
   $('#auth-info').textContent=''
-  await api('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:email.value.trim()})
-  if(authForm.isConnected)$('#auth-info').textContent='Si un compte existe, tu recevras un lien pour choisir un nouveau mot de passe. Pense aux indésirables.'
+  await api('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:address})
+  checkInbox(address,true)
  })
  handle('#auth',async e=>{
   const form=new FormData(e.target)
   const email=form.get('email').trim(),password=form.get('password')
   if(signup&&password!==form.get('repeat'))throw Error('Les mots de passe ne correspondent pas.')
   $('#notice').textContent=''
+  if(signup)document.activeElement?.blur()
   const submit=authForm.querySelector('button[type=submit]')
   submit.disabled=true
   let auth
@@ -334,8 +362,7 @@ function bindAccount(){
    auth=await api(signup?'/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+location.pathname):'/auth/v1/token?grant_type=password',{email,password})
   }finally{submit.disabled=false}
   if(signup&&!auth?.access_token){
-   switchMode(false)
-   $('#auth-info').textContent='Si ton adresse est nouvelle, ouvre le lien de confirmation reçu par e-mail, puis reviens ici pour te connecter. Pense aux indésirables. Si tu as déjà un compte, connecte-toi directement.'
+   checkInbox(email)
    return
   }
   if(!auth.access_token)throw Error('Connexion impossible.')

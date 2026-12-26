@@ -65,20 +65,101 @@ $('#restore').onchange=async e=>{
   save('Sauvegarde restaurée')
  }catch{alert('Sauvegarde invalide ou espace insuffisant.')}
 }
-let promptInstall
-const install=$('#install')
-window.addEventListener('beforeinstallprompt',e=>{
- e.preventDefault()
- promptInstall=e
- install.hidden=false
-})
-install.onclick=async()=>{
- if(!promptInstall)return
- await promptInstall.prompt()
- install.hidden=true
- promptInstall=null
-}
-window.addEventListener('appinstalled',()=>{install.hidden=true})
+const miamInstall=(()=>{
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ const android=/Android/i.test(navigator.userAgent)
+ const standalone=matchMedia('(display-mode: standalone)')
+ const key='miam:install:seen'
+ const shortcut=$('#install')
+ const panel=document.createElement('dialog')
+ panel.id='install-panel'
+ panel.setAttribute('aria-labelledby','install-title')
+ panel.innerHTML=`
+  <h2 id="install-title" tabindex="-1">Miam sur ton écran d’accueil</h2>
+  <p>Ouvre tes recettes et ta liste de courses en un geste, même hors connexion.</p>
+  <div id="install-help" hidden></div>
+  <button class="primary" id="install-now">Installer Miam</button>
+  <button class="bare" id="install-close">Continuer sur le navigateur</button>`
+ document.body.append(panel)
+ const help=$('#install-help'),action=$('#install-now'),close=$('#install-close')
+ let promptEvent=null,installed=false,seen=false,busy=false
+ try{seen=!!localStorage.getItem(key)}catch{}
+ function remember(){
+  seen=true
+  try{localStorage.setItem(key,'1')}catch{}
+ }
+ function active(){return installed||standalone.matches||navigator.standalone===true}
+ function refresh(){
+  shortcut.hidden=active()||!promptEvent||ios||android
+  const account=$('#install-account')
+  if(account){
+   account.hidden=active()||(!ios&&!android&&!promptEvent)
+   account.onclick=launch
+  }
+  if(active()&&panel.open)panel.close()
+ }
+ function offer(){
+  if(seen||active()||(!ios&&!android)||!isSecureContext||document.hidden||$('dialog[open]'))return
+  remember()
+  panel.showModal()
+ }
+ function instructions(){
+  const share='<svg width="20" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v12h16V10h-3"/></svg>'
+  help.innerHTML=ios?`<ol>
+   <li>Dans Safari, touche ${share} <b>Partager</b>. Si besoin, ouvre d’abord le menu <b>•••</b>.</li>
+   <li>Fais défiler et choisis <b>⊞ Sur l’écran d’accueil</b>.</li>
+   <li>Active <b>Ouvrir comme app web</b> si proposé, puis touche <b>Ajouter</b>.</li>
+  </ol>`:android?`<ol>
+   <li>Ouvre Miam dans Chrome et touche le menu <b>⋮</b>.</li>
+   <li>Choisis <b>Ajouter à l’écran d’accueil</b> ou <b>Installer l’application</b>.</li>
+   <li>Confirme avec <b>Installer</b> ou <b>Ajouter</b>.</li>
+  </ol>`:'<p>Ouvre le menu de ton navigateur et choisis « Installer Miam » si proposé.</p>'
+  help.hidden=false
+  action.hidden=true
+  close.textContent='Fermer'
+  if(!panel.open)panel.showModal()
+  $('#install-title').focus()
+ }
+ async function launch(){
+  if(active()||busy)return
+  remember()
+  if(!promptEvent)return instructions()
+  const invitation=promptEvent
+  promptEvent=null
+  busy=true
+  if(panel.open)panel.close()
+  refresh()
+  try{
+   await invitation.prompt()
+   if((await invitation.userChoice)?.outcome==='accepted')installed=true
+  }catch{if(!active())instructions()}
+  finally{busy=false;refresh()}
+ }
+ action.onclick=launch
+ shortcut.onclick=launch
+ close.onclick=()=>panel.close()
+ window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault()
+  promptEvent=event
+  refresh()
+  if(panel.open&&!help.hidden){
+   action.hidden=false
+   action.textContent='Installer directement'
+  }
+ })
+ window.addEventListener('appinstalled',()=>{
+  installed=true
+  promptEvent=null
+  remember()
+  refresh()
+ })
+ standalone.addEventListener?.('change',refresh)
+ // Attendre la fin de la découverte, y compris si la visite suit l’accueil.
+ document.addEventListener('close',offer,true)
+ document.addEventListener('visibilitychange',offer)
+ requestAnimationFrame(offer)
+ return {refresh}
+})()
 if(location.protocol==='https:'&&'serviceWorker' in navigator){
  navigator.serviceWorker.register('./sw.js').then(reg=>{
   const update=()=>toast('Mise à jour prête. Ferme toutes les fenêtres Miam puis rouvre l’application.')
@@ -117,10 +198,11 @@ function space(){
  ${session.owner?'<button id="invite">Inviter un proche</button><output id="code"></output><button id="revoke">Retirer les autres accès</button>':''}`)+
  '<button id="logout">Se déconnecter</button>'
  show('Mon espace',`<div class="space">${account}<p class="error" id="notice" role="alert"></p>
- <hr><button id="restart-tour">Relancer la visite guidée</button><button id="replay">Revoir les tutoriels</button>
+ <hr> <button id="install-account" hidden>Installer Miam</button><button id="restart-tour">Relancer la visite guidée</button><button id="replay">Revoir les tutoriels</button>
  <hr><h3>Mes données</h3><button id="backup">Exporter ma sauvegarde</button><button id="recover">Restaurer une sauvegarde</button>
  <p>Le fichier contient tes données de cuisine. Garde-le privé.</p>
- <hr><h3>Installer Miam</h3><p>${location.protocol!=='https:'?'Ouvre la version HTTPS pour l’installation.':matchMedia('(display-mode: standalone)').matches?'Application installée.':'Dans Chrome sur Android, ouvre ⋮ puis « Ajouter à l’écran d’accueil » et choisis « Installer ». Sur iPad ou iPhone, ouvre Miam dans Safari, touche Partager puis « En voir plus » si nécessaire et « Sur l’écran d’accueil ». Active « Ouvrir comme app web » si proposé, puis touche Ajouter.'}</p></div>`)
+</div>`)
+ miamInstall.refresh()
  $('#backup').onclick=backup
  $('#recover').onclick=()=>$('#restore').click()
  bindAccount()

@@ -431,3 +431,14 @@ div.ingredient{cursor:default;gap:4px;padding:3px 0}
 #welcome button{width:100%;min-height:46px}
 #welcome .bare{text-decoration:underline;text-underline-offset:3px}
 @media(max-height:620px){#welcome .welcome-head{padding:14px 24px}#welcome ol{margin:10px 0}#welcome li{margin:4px 0}}
+
+#install-panel{width:min(440px,96vw);margin:auto auto max(12px,env(safe-area-inset-bottom));padding:22px;box-shadow:0 12px 40px #102d2633}
+#install-panel h2{font-size:27px;letter-spacing:-.5px}
+#install-panel button{width:100%;min-height:44px}
+#install-panel .bare{margin-top:4px;padding-bottom:6px}
+#install-help{background:#edf3e6;padding:12px 14px;border-radius:14px;margin:12px 0}
+#install-help ol{margin:0;padding-left:22px}
+#install-help li+li{margin-top:10px}
+#install-help li::marker{font-weight:bold;color:#316548}
+#install-help svg{vertical-align:middle}
+#install-account{background:#e2edda}

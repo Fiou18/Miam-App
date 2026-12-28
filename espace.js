@@ -239,12 +239,19 @@ function authenticate(auth){
  session={...session,email:auth.user.email,access:auth.access_token,refresh:auth.refresh_token,until:auth.expires_at}
  remember()
 }
-async function rpc(op,params={}){
+let renewal
+async function accessToken(){
  if(!session)throw Error('Connexion requise.')
  if(!session.until||session.until*1000<Date.now()+60000){
-  authenticate(await api('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh}))
+  const current=session
+  renewal??=api('/auth/v1/token?grant_type=refresh_token',{refresh_token:current.refresh})
+   .then(auth=>{if(session===current)authenticate(auth)}).finally(()=>{renewal=null})
+  await renewal
  }
- return api('/rest/v1/rpc/miam_home',{op,...params},session.access)
+ return session.access
+}
+async function rpc(op,params={}){
+ return api('/rest/v1/rpc/miam_home',{op,...params},await accessToken())
 }
 function localOnly(){
  if(session?.home)localStorage.removeItem('miam:home:'+session.home)

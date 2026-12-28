@@ -442,3 +442,18 @@ div.ingredient{cursor:default;gap:4px;padding:3px 0}
 #install-help li::marker{font-weight:bold;color:#316548}
 #install-help svg{vertical-align:middle}
 #install-account{background:#e2edda}
+#dishes{background:#fff1dc;border-radius:16px;margin:0 0 12px;padding:12px 15px;scroll-margin-top:84px;overflow-wrap:anywhere}
+#dishes summary{cursor:pointer;font-weight:650;padding:4px 0}
+#dishes form,#dishes label{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+#dishes form{padding:15px 0}
+#dishes textarea,#dishes input,#dishes select{width:100%;min-width:0;font:inherit;border:1px solid #c8b99f;padding:10px;background:white;border-radius:12px}
+#dishes .rating button{font-size:26px;padding:4px;width:18%;background:none;color:#965014}
+#dishes img{display:block;width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin:8px 0}
+#dishes [hidden]{display:none}
+#dishes .warn{color:#8f3919}
+.dish-tools,.dish-tabs,.dish-strip{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.dish-tabs button{flex:1;padding-inline:6px}
+.dish-entry{border-top:1px solid #d6c6ab;padding:14px 0;scroll-margin-top:80px}
+.dish-strip{overflow:auto;flex-wrap:nowrap}
+.dish-strip button{padding:0;flex:none}
+#dishes .dish-strip img{height:76px;width:76px;object-fit:cover;margin:0}

@@ -577,6 +577,7 @@ function updateComment(action,at){
  $('#dish-comments summary').focus({preventScroll:true})
  $('#dish-comments').scrollIntoView({block:'start'})
 }
+function hasDishHome(){return typeof mountDishes==='function'&&typeof session!=='undefined'&&session?.home}
 function openRecipe(r,n,k,checked=new Set(),finished=false){
  releaseScreen()
  currentDish={r,n,k,checked}
@@ -587,8 +588,9 @@ function openRecipe(r,n,k,checked=new Set(),finished=false){
    try{history.pushState({miamMeal:k},'')}catch{/* Navigation locale restreinte */}
   }
  }
-  show(r.nom,`${photo(r)}<p>${r.minutes} min · ${n} portions</p>${introduction(r)}${btn('Mode cuisine →','step:0','primary start')}${commentPanel(r,finished)}${seasonDetails(r)}${nutritionPanel([r])}<h3>Ingrédients</h3>${ingredientList(r,n)}<h3>Préparation</h3><ol>${r.etapes.map((s,i)=>'<li>'+esc(s)+tip(r,i)+'</li>').join('')}</ol>${r.guide?.variante?'<aside class="variation"><b>Variante</b><div>'+esc(r.guide.variante)+'</div></aside>':''}${!planned?btn('Planifier ce plat','add:'+r.id,'primary'):btn('← Retour au planning','close','primary')}`,planned?'← Retour au planning':tab===4?(learnPage===1?'← Retour à l’aliment':'← Retour à la leçon'):tab==='favorites'?'← Retour aux favoris':'← Retour aux recettes')
- if(finished)$('#dish-comments').scrollIntoView?.({block:'start'})
+  show(r.nom,`${photo(r)}<p>${r.minutes} min · ${n} portions</p>${introduction(r)}${btn('Mode cuisine →','step:0','primary start')}<div id="dishes"></div>${commentPanel(r,finished&&!hasDishHome())}${seasonDetails(r)}${nutritionPanel([r])}<h3>Ingrédients</h3>${ingredientList(r,n)}<h3>Préparation</h3><ol>${r.etapes.map((s,i)=>'<li>'+esc(s)+tip(r,i)+'</li>').join('')}</ol>${r.guide?.variante?'<aside class="variation"><b>Variante</b><div>'+esc(r.guide.variante)+'</div></aside>':''}${!planned?btn('Planifier ce plat','add:'+r.id,'primary'):btn('← Retour au planning','close','primary')}`,planned?'← Retour au planning':tab===4?(learnPage===1?'← Retour à l’aliment':'← Retour à la leçon'):tab==='favorites'?'← Retour aux favoris':'← Retour aux recettes')
+ if(typeof mountDishes==='function')mountDishes(r,finished)
+ if(finished)(hasDishHome()?$('#dishes'):$('#dish-comments')).scrollIntoView?.({block:'start'})
 }
 function familyForm(){
  show('Taille du foyer',`<p>Ce réglage s’applique aux nouvelles recettes planifiées et aux dîners automatiques du foyer. Les repas déjà prévus gardent leurs portions.</p>
@@ -715,7 +717,7 @@ document.addEventListener('click',e=>{
   try{persist()}catch{return toast('Stockage saturé. Modifications non enregistrées.')}
   render()
   openRecipe(get(p.id),p.n,p.k,new Set(),true)
-  $('#comment-feedback').textContent='Repas cuisiné · Stocks actualisés'
+  if(!hasDishHome())$('#comment-feedback').textContent='Repas cuisiné · Stocks actualisés'
   return
  }
  }
